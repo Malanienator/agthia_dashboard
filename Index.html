@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agthia Group — Decision Intelligence Platform</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --ink:#1a2332; --ink2:#5c6b80; --line:#e4e9f0;
+  --brand:#0e3a5d; --brand2:#12507e;
+  --fin:#0d9488; --sup:#16a34a; --mfg:#d97706; --com:#9333ea; --exe:#0e3a5d;
+  --pos:#16a34a; --neg:#dc2626; --warn:#d97706;
+  --radius:10px; --gap:15px; --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+.hm{width:100%;border-collapse:collapse;font-size:11px}
+.hm th{font-size:10px;color:var(--ink2);padding:4px 6px;text-align:center;font-weight:600}
+.hm td{padding:6px 6px;text-align:center;border:2px solid #fff;border-radius:4px;font-weight:700;color:#fff}
+.hm td.rowh{background:#fff;color:var(--ink);text-align:left;font-weight:600}
+.gantt{font-size:11px}
+.gantt .grow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.gantt .glbl{width:120px;flex:none;font-weight:600;color:var(--ink)}
+.gantt .gbar{flex:1;display:flex;height:16px;border-radius:4px;overflow:hidden;background:#eef2f7}
+.gantt .gseg{height:100%}
+.tmap{display:flex;flex-wrap:wrap;gap:4px}
+.tmap .tblk{border-radius:6px;color:#fff;padding:8px;display:flex;flex-direction:column;justify-content:flex-end;min-height:56px;cursor:default}
+.tmap .tblk b{font-size:11.5px}.tmap .tblk span{font-size:10px;opacity:.85}
+.cascade{display:flex;flex-direction:column;gap:0}
+.cascade .cnode{background:#fff;border:1.5px solid var(--line);border-left:4px solid var(--brand);border-radius:8px;padding:10px 14px;box-shadow:var(--shadow)}
+.cascade .cnode .cl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink2);font-weight:700}
+.cascade .cnode .cv{font-size:15px;font-weight:800;margin-top:2px}
+.cascade .cnode .cd{font-size:11.5px;color:var(--ink2);margin-top:2px}
+.cascade .carrow{text-align:center;color:var(--brand);font-size:16px;padding:2px 0;font-weight:700}
+.cascade .cnode.rec{border-left-color:#16a34a;background:linear-gradient(90deg,#f0fdf4,#fff)}
+.netmap svg{width:100%;height:auto}
+body{font-family:'Segoe UI',Calibri,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.app{display:flex;min-height:100vh}
+/* ── Sidebar nav ── */
+.sidebar{width:220px;background:var(--brand);color:#fff;padding:18px 0;position:fixed;top:0;bottom:0;left:0;z-index:40;display:flex;flex-direction:column}
+.logo{padding:0 20px 18px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:12px}
+.logo h1{font-size:17px;font-weight:700;letter-spacing:.3px}
+.logo p{font-size:11px;color:rgba(255,255,255,.65);margin-top:2px}
+.navitem{display:flex;align-items:center;gap:10px;padding:11px 20px;cursor:pointer;font-size:13.5px;color:rgba(255,255,255,.8);border-left:3px solid transparent}
+.navitem:hover{background:rgba(255,255,255,.07);color:#fff}
+.navitem.active{background:rgba(255,255,255,.12);color:#fff;border-left-color:#fff;font-weight:600}
+.navitem .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.sidebar .foot{margin-top:auto;padding:14px 20px;font-size:11px;color:rgba(255,255,255,.5);border-top:1px solid rgba(255,255,255,.12)}
+/* ── Main ── */
+.main{flex:1;margin-left:220px;padding:0 26px 48px}
+/* ── Selection panel (sticky) ── */
+.selpanel{position:sticky;top:0;z-index:30;background:var(--bg);padding:14px 0 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.selpanel label{font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:3px}
+.selgrp select{padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px;color:var(--ink);min-width:120px}
+.segmented{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.segmented button{border:none;background:transparent;padding:7px 13px;font-size:12.5px;cursor:pointer;color:var(--ink2)}
+.segmented button.on{background:var(--brand);color:#fff;font-weight:600}
+.selpanel .spacer{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;font-size:12.5px;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--brand2);color:var(--brand2)}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chip{font-size:11px;background:#eef2f7;border-radius:20px;padding:3px 10px;color:var(--ink2)}
+/* ── Tabs ── */
+.tabs{display:flex;gap:4px;margin:16px 0 20px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+.tab{padding:9px 16px;font-size:13.5px;cursor:pointer;color:var(--ink2);border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.on{color:var(--accent,var(--brand));border-bottom-color:var(--accent,var(--brand));font-weight:600}
+/* ── Layout blocks ── */
+.kpirow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-bottom:18px}
+.kpi{background:var(--card);border-radius:var(--radius);padding:17px 19px;box-shadow:var(--shadow);border-top:3px solid var(--accent,var(--brand));cursor:pointer;position:relative}
+.kpi:hover{outline:2px solid var(--accent,var(--brand));outline-offset:-2px}
+.kpi .lbl{font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.4px}
+.kpi .val{font-size:24px;font-weight:700;margin:4px 0 2px}
+.kpi .sub{font-size:11.5px;color:var(--ink2)}
+.kpi .chg{font-size:12px;font-weight:600}
+.kpi .spark{position:absolute;right:12px;top:12px;width:70px;height:26px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.warn{color:var(--warn)}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:15px;margin-bottom:18px}
+.grid2e{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:18px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;margin-bottom:18px}
+.card{background:var(--card);border-radius:var(--radius);padding:19px 22px;box-shadow:var(--shadow)}
+.card h3{font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h3 .tag{font-size:10px;background:var(--accent,var(--brand));color:#fff;border-radius:4px;padding:2px 7px;font-weight:600;letter-spacing:.3px}
+canvas{max-height:290px}
+/* ── AI panels ── */
+.ai-summary{border-left:4px solid var(--accent,var(--brand));background:linear-gradient(90deg,#f6f9fc,#fff)}
+.ai-summary li{margin:6px 0 6px 16px;font-size:13px;line-height:1.5}
+.badge{display:inline-block;font-size:10.5px;border-radius:4px;padding:2px 7px;font-weight:600}
+.badge.red{background:#fee2e2;color:#b91c1c}.badge.amber{background:#fef3c7;color:#92400e}.badge.green{background:#dcfce7;color:#166534}.badge.blue{background:#dbeafe;color:#1d4ed8}.badge.purple{background:#f3e8ff;color:#7e22ce}
+.risklist .item, .opplist .item{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px;align-items:flex-start}
+.risklist .item:last-child,.opplist .item:last-child{border-bottom:none}
+.impact{margin-left:auto;font-weight:700;white-space:nowrap}
+/* ── Driver tree ── */
+.tree{display:flex;gap:18px;align-items:stretch;overflow-x:auto;padding:6px 2px}
+.treecol{display:flex;flex-direction:column;gap:10px;justify-content:center;min-width:190px}
+.node{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;font-size:12px;cursor:pointer;position:relative}
+.node:hover{border-color:var(--accent,var(--brand))}
+.node.sel{border-color:var(--accent,var(--brand));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,var(--brand)) 18%,transparent)}
+.node .nlbl{font-weight:600}
+.node .nval{font-size:15px;font-weight:700;margin-top:2px}
+.node .nvar{font-size:11px;font-weight:600}
+.node.bad{border-left:4px solid var(--neg)}.node.good{border-left:4px solid var(--pos)}.node.mid{border-left:4px solid var(--warn)}
+/* ── Tables ── */
+table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
+.dt th{text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.dt td{padding:8px 10px;border-bottom:1px solid #f0f3f7;white-space:nowrap}
+.dt tr:hover td{background:#f8fafc}
+.dt td.num,.dt th.num{text-align:right}
+.crumbs{font-size:12px;color:var(--ink2);margin-bottom:10px}
+.crumbs a{color:var(--brand2);cursor:pointer;text-decoration:none}
+/* ── Exceptions / alerts ── */
+.exc{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;font-size:12.5px;align-items:center;background:#fff}
+.exc .sev{width:8px;height:8px;border-radius:50%;flex:none}
+.exc .act{margin-left:auto;display:flex;gap:6px}
+/* ── Copilot ── */
+.copilot{position:fixed;right:0;top:0;bottom:0;width:360px;background:#fff;box-shadow:-4px 0 20px rgba(0,0,0,.12);z-index:60;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s}
+.copilot.open{transform:none}
+.copilot header{background:var(--brand);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.copilot .msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.5}
+.msg.user{align-self:flex-end;background:var(--brand);color:#fff}
+.msg.bot{align-self:flex-start;background:#f1f5f9}
+.copilot .inp{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.copilot .inp input{flex:1;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.fab{position:fixed;right:22px;bottom:22px;width:52px;height:52px;border-radius:50%;background:var(--brand);color:#fff;border:none;font-size:22px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:50}
+/* ── What-if sliders ── */
+.slider-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:12.5px}
+.slider-row label{width:190px;flex:none}
+.slider-row input[type=range]{flex:1}
+.slider-row .sv{width:70px;text-align:right;font-weight:700}
+/* ── Toast, modal ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.modal-bg{position:fixed;inset:0;background:rgba(10,20,35,.5);z-index:70;display:none;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;max-width:760px;width:92%;max-height:84vh;overflow-y:auto;padding:22px}
+.conf{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2)}
+.confbar{width:60px;height:6px;background:#e8edf3;border-radius:4px;overflow:hidden}
+.confbar i{display:block;height:100%;background:var(--pos)}
+@media (max-width:1100px){.grid2,.grid2e,.grid3{grid-template-columns:1fr}.sidebar{width:64px}.sidebar .logo h1{display:none}.sidebar .logo p{display:none}.navitem span.t{display:none}.main{margin-left:64px}.sidebar .foot{display:none}}
+@media print{.sidebar,.selpanel .btn,.fab,.copilot{display:none!important}.main{margin-left:0}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar">
+    <div class="logo"><h1>AGTHIA</h1><p>Decision Intelligence Platform</p></div>
+    <div class="navitem" data-dom="exe"><span class="dot" style="background:#7dd3fc"></span><span class="t">Executive Control Tower</span></div>
+    <div class="navitem" data-dom="fin"><span class="dot" style="background:#2dd4bf"></span><span class="t">Finance Watchtower</span></div>
+    <div class="navitem" data-dom="sup"><span class="dot" style="background:#4ade80"></span><span class="t">Supply Chain & Procurement</span></div>
+    <div class="navitem" data-dom="mfg"><span class="dot" style="background:#fbbf24"></span><span class="t">Manufacturing</span></div>
+    <div class="navitem" data-dom="com"><span class="dot" style="background:#c084fc"></span><span class="t">RGM & Commercial</span></div>
+    <div class="foot">Medallion Architecture · Gold Layer<br>Near Real-Time · Refreshed 07:00 GST<br>Sample data for design demo</div>
+  </nav>
+
+  <main class="main">
+    <div class="selpanel" id="selpanel">
+      <div class="selgrp"><label>View</label>
+        <div class="segmented" id="periodSeg">
+          <button data-p="monthly" class="on">Monthly</button>
+          <button data-p="ytd">YTD</button>
+          <button data-p="yearly">Yearly</button>
+        </div>
+      </div>
+      <div class="selgrp"><label>Fiscal Year</label><select id="fYear"><option>2026</option><option>2025</option><option>2024</option><option>2023</option></select></div>
+      <div class="selgrp" id="fMonthWrap"><label>Month</label><select id="fMonth"></select></div>
+      <div class="selgrp"><label>Compare vs</label><select id="fCompare"><option value="py">Prior Year</option><option value="py2">2 Years Ago</option><option value="fc">Forecast</option><option value="tgt">Target</option></select></div>
+      <div class="selgrp"><label>Division</label><select id="fDiv"><option>All Divisions</option><option>Water & Food</option><option>Snacking</option><option>Protein & Frozen</option><option>Agri-Business</option></select></div>
+      <div class="selgrp"><label>Brand</label><select id="fBrand"><option>All Brands</option><option>Al Ain Water</option><option>Al Bayan</option><option>Alpin</option><option>Abu Auf</option><option>Al Foah</option><option>BMB</option><option>Nabil Foods</option><option>Atyab</option><option>Grand Mills</option><option>Agrivita</option></select></div>
+      <div class="selgrp"><label>Channel</label><select id="fChannel"><option>All Channels</option><option>Retail</option><option>Traditional Trade</option><option>HORECA</option><option>E-Commerce</option><option>Export</option></select></div>
+      <div class="selgrp"><label>Geography</label><select id="fGeo"><option>MENA (All)</option><option>UAE</option><option>KSA</option><option>Egypt</option><option>Kuwait</option><option>Oman</option><option>Jordan</option></select></div>
+      <div class="selgrp"><label>Currency</label><select id="fCur"><option>AED</option><option>USD</option></select></div>
+      <div class="spacer"></div>
+      <button class="btn" id="btnBookmark">🔖 Bookmark</button>
+      <div class="selgrp"><label>Saved views</label><select id="savedViews"><option value="">— select —</option></select></div>
+      <button class="btn" id="btnExcel">⬇ Excel</button>
+      <button class="btn" id="btnPDF">⬇ PDF</button>
+    </div>
+
+    <div id="domBand" style="height:5px;border-radius:3px;background:var(--accent,var(--brand));margin-top:16px"></div>
+    <div id="domainHeader" style="display:flex;align-items:center;gap:12px;margin-top:12px">
+      <h2 id="domTitle" style="font-size:19px;font-weight:700"></h2>
+      <span class="chip" id="domScope"></span>
+      <span class="chip">Near Real-Time</span>
+      <button class="btn" onclick="kpiDefsModal()" style="margin-left:auto">ℹ KPI Definitions</button>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <div class="tab on" data-t="overview">Overview</div>
+      <div class="tab" data-t="scorecard">KPI Scorecard</div>
+      <div class="tab" data-t="performance">Performance</div>
+      <div class="tab" data-t="driver">Driver Tree</div>
+      <div class="tab" data-t="deepdive">Deep Dive</div>
+      <div class="tab" data-t="ai">AI · Forecast & Actions</div>
+    </div>
+
+    <div id="content"></div>
+  </main>
+</div>
+
+<button class="fab" id="fabCopilot" title="Ask Agthia Copilot">✦</button>
+<aside class="copilot" id="copilot">
+  <header><div><b>Agthia Copilot</b><div style="font-size:11px;opacity:.75">Natural-language query · grounded in Gold layer</div></div><button class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" id="cpClose">✕</button></header>
+  <div class="msgs" id="cpMsgs">
+    <div class="msg bot">Ask me things like: <i>"Why did EBITDA drop in Q3?"</i>, <i>"Gross margin trend Snacking vs 2024"</i>, <i>"Top supplier OTIF risks"</i>, <i>"Forecast revenue next quarter"</i>.</div>
+  </div>
+  <div class="inp"><input id="cpInput" placeholder="Ask a question about the business…"><button class="btn primary" id="cpSend">Ask</button></div>
+</aside>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ═══════════ DATA MODEL — FY2023–FY2025 monthly, per division & geo ═══════════ */
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const YEARS=[2023,2024,2025,2026];
+const DIVS=["Water & Food","Snacking","Protein & Frozen","Agri-Business"];
+const GEOS=["UAE","KSA","Egypt","Kuwait","Oman","Jordan"];
+const DIVW={"Water & Food":.34,"Snacking":.21,"Protein & Frozen":.27,"Agri-Business":.18};
+const GEOW={UAE:.42,KSA:.20,Egypt:.16,Kuwait:.08,Oman:.08,Jordan:.06};
+let seed=42; function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+function jitter(a){return 1+(rnd()*2-1)*a;}
+// Annual revenue base (AED M): 2023: 4,270 → 2024: 4,560 → 2025: 4,900
+const YR_REV={2023:4270,2024:4560,2025:4900,2026:5240};
+const SEAS=[.076,.074,.082,.080,.086,.090,.092,.088,.083,.084,.080,.085];
+const DB={}; // DB[year][div][geo][m] = {rev, gm%, ebitda%, ts%, otif, oee, ...}
+YEARS.forEach(y=>{DB[y]={};DIVS.forEach(d=>{DB[y][d]={};GEOS.forEach(g=>{DB[y][d][g]=MONTHS.map((_,m)=>{
+  const rev=YR_REV[y]*DIVW[d]*GEOW[g]*SEAS[m]*jitter(.06);
+  const gmBase=d==="Snacking"?38.5:d==="Water & Food"?36.2:d==="Protein & Frozen"?31.8:30.5;
+  const gm=gmBase+(y-2023)*0.55+(rnd()*2-1)*1.2 - (y===2025&&m>=6&&d==="Protein & Frozen"?1.8:0);
+  const eb=gm-22.0-(rnd()*2-1)*0.9+(y-2023)*0.35;
+  const ts=11.9-(y-2023)*.35+(rnd()*2-1)*.5+(d==="Snacking"?.8:0);
+  const otif=90.5+(y-2023)*1.4+(rnd()*2-1)*1.6-(y===2025&&m>=7&&g==="Egypt"?2.6:0);
+  const oee=79+(y-2023)*1.7+(rnd()*2-1)*1.8-(y===2025&&m>=8&&d==="Protein & Frozen"?3.1:0);
+  const nrr=1.9+(y-2023)*.5+(rnd()*2-1)*.6; // net revenue realization %
+  const inv=52-(y-2023)*2.2+(rnd()*2-1)*3; // DIO days
+  const scrap=2.6-(y-2023)*.18+(rnd()*2-1)*.35;
+  return {rev,gm,eb,ts,otif,oee,nrr,inv,scrap};
+});});});});
+/* aggregation helpers */
+function selDivs(){if(UI.brand!=="All Brands")return [BRANDMAP[UI.brand][0]];const v=UI.div;return v==="All Divisions"?DIVS:[v];}
+function scopeScale(){let f=1;if(UI.brand!=="All Brands")f*=BRANDMAP[UI.brand][1];if(UI.channel!=="All Channels")f*=CHSHARE[UI.channel];return f;}
+function selGeos(){const v=UI.geo;return v==="MENA (All)"?GEOS:[v];}
+function lastM(y){return y===2026?5:11;} /* FY2026 actuals available through June only */
+function monthsFor(period,mIdx,year){const lm=lastM(year);mIdx=Math.min(mIdx,lm);return period==="monthly"?[mIdx]:period==="ytd"?[...Array(mIdx+1).keys()]:[...Array(lm+1).keys()];}
+function agg(year,period,mIdx,divs,geos){
+  divs=divs||selDivs();geos=geos||selGeos();
+  const ms=monthsFor(period,mIdx,year);
+  let rev=0,w={gm:0,eb:0,ts:0,otif:0,oee:0,nrr:0,inv:0,scrap:0};
+  ms.forEach(m=>divs.forEach(d=>geos.forEach(g=>{const r=DB[year][d][g][m];rev+=r.rev;
+    ["gm","eb","ts","otif","oee","nrr","inv","scrap"].forEach(k=>w[k]+=r[k]*r.rev);})));
+  const o={rev};["gm","eb","ts","otif","oee","nrr","inv","scrap"].forEach(k=>o[k]=rev?w[k]/rev:0);
+  const sc=scopeScale(); o.rev*=sc;
+  o.ebitdaAED=o.rev*o.eb/100; o.gpAED=o.rev*o.gm/100; o.tsAED=o.rev*o.ts/100;
+  return o;
+}
+function series(year,metric,divs,geos){divs=divs||selDivs();geos=geos||selGeos();
+  return MONTHS.map((_,m)=>{if(m>lastM(year))return null;const a=agg(year,"monthly",m,divs,geos);return metric==="rev"?a.rev:metric==="ebitdaAED"?a.ebitdaAED:a[metric];});}
+function cum(arr){let s=0;return arr.map(v=>v==null?null:(s+=v));}
+/* full 12-month series ignoring the FY2026 June cut-off — used as base for Forecast/Target lines */
+function seriesFull(year,metric,divs,geos){divs=divs||selDivs();geos=geos||selGeos();
+  return MONTHS.map((_,m)=>{
+    let rev=0,w=0;const key=metric==="ebitdaAED"?"eb":metric;
+    divs.forEach(d=>geos.forEach(g=>{const r=DB[year][d][g][m];rev+=r.rev;if(metric!=="rev")w+=r[key]*r.rev;}));
+    const sc=scopeScale();
+    if(metric==="rev")return rev*sc;
+    const ratio=rev?w/rev:0;
+    return metric==="ebitdaAED"?rev*sc*ratio/100:ratio;});}
+/* Forecast / Target reference series (deterministic offsets from actuals) */
+function refVal(base,kind,metric){
+  const pct={bud:{rev:.98,gm:-.3,eb:-.4,ts:.3,otif:-.8,oee:-1.0},fc:{rev:1.005,gm:.15,eb:.2,ts:-.1,otif:.4,oee:.5},
+             tgt:{rev:1.04,gm:.8,eb:.9,ts:-.6,otif:2.0,oee:2.5},ind:{rev:.97,gm:-1.1,eb:-.8,ts:.5,otif:-1.5,oee:-2.0}}[kind];
+  if(metric==="rev"||metric==="ebitdaAED")return base*(pct.rev??1);
+  return base+(pct[metric]??0);
+}
+const BRANDMAP={"Al Ain Water":["Water & Food",.62],"Al Bayan":["Water & Food",.14],"Alpin":["Water & Food",.10],
+ "Abu Auf":["Snacking",.44],"Al Foah":["Snacking",.31],"BMB":["Snacking",.17],
+ "Nabil Foods":["Protein & Frozen",.58],"Atyab":["Protein & Frozen",.34],
+ "Grand Mills":["Agri-Business",.71],"Agrivita":["Agri-Business",.24]};
+const CHSHARE={"Retail":.58,"Traditional Trade":.22,"HORECA":.09,"E-Commerce":.06,"Export":.05};
+const FX=3.6725;
+function fmtA(v){const x=UI.cur==="USD"?v/FX:v;const s=UI.cur==="USD"?"$":"AED ";
+  return Math.abs(x)>=1000?s+(x/1000).toFixed(2)+"B":s+x.toFixed(0)+"M";}
+function fmtP(v){return v.toFixed(1)+"%";}
+function pct(a,b){return b?((a-b)/Math.abs(b)*100):0;}
+function chg(v,invert){const c=v>=0?(invert?"neg":"pos"):(invert?"pos":"neg");const s=v>=0?"▲ ":"▼ ";return `<span class="chg ${c}">${s}${Math.abs(v).toFixed(1)}%</span>`;}
+function chgPt(v,invert){const c=v>=0?(invert?"neg":"pos"):(invert?"pos":"neg");return `<span class="chg ${c}">${v>=0?"+":""}${v.toFixed(1)} pt</span>`;}
+
+/* ═══════════ UI STATE ═══════════ */
+const UI={dom:"exe",tab:"overview",period:"monthly",year:2026,month:5,compare:"py",div:"All Divisions",geo:"MENA (All)",cur:"AED",brand:"All Brands",channel:"All Channels",ddPath:[]};
+const DOMMETA={
+  exe:{name:"Executive Control Tower",accent:"#0e3a5d",scope:"Group-wide · What happened · Risks · Off-target KPIs · Actions · EBITDA impact"},
+  fin:{name:"Finance Watchtower",accent:"#0d9488",scope:"P&L · Margin bridge · Working capital · Trade spend"},
+  sup:{name:"Supply Chain & Procurement Watchtower",accent:"#16a34a",scope:"OTIF · Supplier risk · Inventory · Logistics cost"},
+  mfg:{name:"Manufacturing Watchtower",accent:"#d97706",scope:"OEE · Yield · Scrap · Downtime · Plant comparison"},
+  com:{name:"RGM & Commercial Excellence Watchtower",accent:"#9333ea",scope:"NRR · Price/Mix · Trade spend ROI · Promo effectiveness · Share"}
+};
+const charts={};
+function killCharts(){Object.values(charts).forEach(c=>c.destroy());for(const k in charts)delete charts[k];}
+function compLabel(){return {py:`FY${UI.year-1}`,py2:`FY${UI.year-2}`,fc:"Forecast",tgt:"Target"}[UI.compare];}
+function compAgg(metricObj){ // returns comparison aggregate object matching current selection
+  if(UI.compare==="py")return agg(UI.year-1,UI.period,UI.month);
+  if(UI.compare==="py2")return agg(Math.max(2023,UI.year-2),UI.period,UI.month);
+  const cur=metricObj;const o={};
+  ["rev","gm","eb","ts","otif","oee","nrr","inv","scrap"].forEach(k=>o[k]=refVal(cur[k],UI.compare,k));
+  o.ebitdaAED=refVal(cur.ebitdaAED,UI.compare,"rev");return o;
+}
+function periodLabel(){const m=Math.min(UI.month,lastM(UI.year));return UI.period==="monthly"?`${MONTHS[m]} ${UI.year}`:UI.period==="ytd"?`YTD ${MONTHS[m]} ${UI.year}`:UI.year===2026?`FY 2026 (Jan–Jun)`:`FY ${UI.year}`;}
+
+/* ═══════════ RENDER SHELL ═══════════ */
+function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2200);}
+function openModal(html){document.getElementById("modalBody").innerHTML=html;document.getElementById("modalBg").classList.add("open");}
+document.getElementById("modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")e.target.classList.remove("open");});
+
+function render(){
+  killCharts();
+  const meta=DOMMETA[UI.dom];
+  document.documentElement.style.setProperty("--accent",meta.accent);
+  document.getElementById("domBand").style.background=meta.accent;
+  document.querySelectorAll(".navitem").forEach(n=>n.classList.toggle("active",n.dataset.dom===UI.dom));
+  document.getElementById("domTitle").textContent=meta.name;
+  document.getElementById("domScope").textContent=meta.scope;
+  document.getElementById("fMonthWrap").style.display=UI.period==="yearly"?"none":"";
+  const _lm=lastM(UI.year);if(UI.month>_lm){UI.month=_lm;}
+  const _ms=document.getElementById("fMonth");if(_ms){[..._ms.options].forEach(o=>o.disabled=+o.value>_lm);_ms.value=UI.month;}
+  document.querySelectorAll("#tabs .tab").forEach(t=>t.classList.toggle("on",t.dataset.t===UI.tab));
+  const c=document.getElementById("content");
+  c.style.setProperty("--accent",meta.accent);
+  const R={overview:renderOverview,scorecard:renderScorecard,performance:renderPerformance,driver:renderDriver,deepdive:renderDeepDive,ai:renderAI}[UI.tab];
+  c.innerHTML=R.html();
+  R.charts&&R.charts();
+}
+
+/* ═══════════ KPI definitions per domain ═══════════ */
+function kpiDefs(a,c){
+  const common=(k,lbl,val,cval,fmt,invert,sub)=>({k,lbl,val,cval,fmt,invert,sub});
+  const defs={
+  exe:[common("rev","Net Revenue",a.rev,c.rev,"A",false,"vs "+compLabel()),
+       common("ebitdaAED","EBITDA",a.ebitdaAED,c.ebitdaAED,"A",false,fmtP(a.eb)+" margin"),
+       common("gm","Gross Margin",a.gm,c.gm,"P",false,"blended"),
+       common("ts","Trade Spend %",a.ts,c.ts,"P",true,"of net revenue"),
+       common("otif","Supplier OTIF",a.otif,c.otif,"P",false,"on-time in-full"),
+       common("oee","Group OEE",a.oee,c.oee,"P",false,"12 plants")],
+  fin:[common("rev","Net Revenue",a.rev,c.rev,"A"),
+       common("gm","Gross Margin",a.gm,c.gm,"P"),
+       common("ebitdaAED","EBITDA",a.ebitdaAED,c.ebitdaAED,"A",false,fmtP(a.eb)+" margin"),
+       common("ts","Trade Spend %",a.ts,c.ts,"P",true),
+       common("inv","Days Inventory",a.inv,c.inv,"D",true,"DIO"),
+       common("nrr","Net Rev Realization",a.nrr,c.nrr,"P",false,"price+mix")],
+  sup:[common("otif","Supplier OTIF",a.otif,c.otif,"P"),
+       common("inv","Days Inventory",a.inv,c.inv,"D",true),
+       common("rev","Procured Spend",a.rev*.46,c.rev*.46,"A",true,"46% of NR"),
+       common("gm","Material Margin",a.gm+8.2,c.gm+8.2,"P"),
+       common("ts","Logistics Cost %",4.1+(a.ts-11)*.3,4.1+(c.ts-11)*.3,"P",true,"of net revenue"),
+       common("scrap","Supplier PPM",(a.scrap*420)|0,(c.scrap*420)|0,"N",true,"defects")],
+  mfg:[common("oee","OEE",a.oee,c.oee,"P"),
+       common("scrap","Scrap Rate",a.scrap,c.scrap,"P",true),
+       common("rev","Production Value",a.rev*.62,c.rev*.62,"A"),
+       common("gm","Yield",96.8+(a.oee-80)*.12,96.8+(c.oee-80)*.12,"P"),
+       common("inv","Unplanned Downtime",(100-a.oee)*.42,(100-c.oee)*.42,"P",true,"of sched. hrs"),
+       common("nrr","Cost per Ton",412-(a.oee-80)*4,412-(c.oee-80)*4,"N",true,"AED / tonne")],
+  com:[common("rev","Net Revenue",a.rev,c.rev,"A"),
+       common("nrr","Net Rev Realization",a.nrr,c.nrr,"P",false,"price+mix"),
+       common("ts","Trade Spend %",a.ts,c.ts,"P",true),
+       common("gm","Promo ROI",1.42+(a.nrr-2)*.11,1.42+(c.nrr-2)*.11,"X",false,"AED return per AED"),
+       common("otif","Numeric Distribution",78.4+(a.otif-91)*.8,78.4+(c.otif-91)*.8,"P"),
+       common("oee","Market Share",31.4+(UI.year-2025)*.4,29.9,"P",false,"group value share")]
+  };
+  return defs[UI.dom];
+}
+function fmtKPI(v,f){return f==="A"?fmtA(v):f==="P"?fmtP(v):f==="D"?v.toFixed(0)+" days":f==="X"?v.toFixed(2)+"x":Math.round(v).toLocaleString();}
+
+/* icons */
+const KICON={rev:"◔",ebitdaAED:"▣",gm:"◮",ts:"⬡",otif:"⛟",oee:"⚙",inv:"▤",nrr:"⇗",scrap:"✂"};
+const GICON={"Core":"▣","Working":"⇄","Cost":"⬡","Forecast":"⇗","Service":"⛟","Inventory":"▤","Logistics":"➦","Procurement":"✎","Supply":"⚠","Quality":"✔","Maintenance":"⚙","Energy":"☀","Capacity":"▥","Revenue":"◔","Pricing":"₮","Customer":"◉","Promo":"★","Enterprise":"▣","Risk":"⚠","Strategic":"◈"};
+function gIcon(g){const k=Object.keys(GICON).find(k=>g.startsWith(k));return k?GICON[k]+" ":"";}
+/* ═══════════ OVERVIEW TAB ═══════════ */
+const RISKS={
+ exe:[["red","Protein & Frozen OEE deterioration (Line-3 chillers)","−AED 14M"],["red","Egypt port congestion → OTIF & stock-out risk","−AED 11M"],["amber","Snacking trade-spend over-run vs target","−AED 8M"],["amber","Resin/packaging cost spike (Q1-27, p=72%)","−AED 9M"],["amber","KSA promo value destruction (ROI<1)","−AED 6M"]],
+ fin:[["red","FX exposure EGP devaluation scenario","−AED 12M"],["amber","Trade spend accrual true-up risk in Q4","−AED 7M"],["amber","Input cost inflation Protein & Frozen","−AED 9M"]],
+ sup:[["red","Egypt corridor lead-time +6 days","−AED 11M"],["red","Supplier S-104 financial distress (41% spend concentration in top-5)","−AED 8M"],["amber","Slow-moving Agri inventory AED 18M","−AED 4M"]],
+ mfg:[["red","Line-3 chiller failure probability 78% in 30 days","−AED 6M"],["amber","Changeover time drift +12% at Kizad snacks","−AED 3M"],["amber","Q3 energy tariff reset","−AED 2M"]],
+ com:[["red","28% of promos value-destructive","−AED 6M"],["amber","Competitor price rollback in UAE water","−AED 5M"],["amber","Distributor credit exposure Jordan","−AED 2M"]]};
+const OPPS={
+ exe:[["green","Packaging should-cost renegotiation","+AED 22M"],["green","Promo portfolio optimization (kill ROI<1)","+AED 12M"],["green","AP terms harmonization (cash)","+AED 46M cash"],["blue","Egypt/Jordan distribution whitespace","+AED 9M"],["blue","PET upsize price-pack move","+AED 8M"]],
+ fin:[["green","AP terms harmonization top-30 suppliers","+AED 46M cash"],["green","Mix-led GM expansion (premium water)","+AED 10M"],["blue","Zero-based trade-spend review Snacking","+AED 8M"]],
+ sup:[["green","Packaging renegotiation at current indices","+AED 22M"],["green","Dual-source Egypt corridor via Jebel Ali","+AED 7M"],["blue","VMI pilot with top-3 suppliers","+AED 5M"]],
+ mfg:[["green","Predictive maintenance rollout (2 plants)","+AED 6M"],["green","Fill-line giveaway reduction","+AED 9M"],["blue","Solar PPA conversion-cost saving","+AED 4M"]],
+ com:[["green","Kill/redesign value-destructive promos","+AED 12M"],["green","Whitespace outlet activation 4,200 doors","+AED 9M"],["blue","PPA: PET upsize value water","+AED 8M"]]};
+
+const renderOverview={
+ html(){
+  const a=agg(UI.year,UI.period,UI.month), c=compAgg(a);
+  const kpis=kpiDefs(a,c).map((k,i)=>{
+    const isPct=k.fmt==="P"||k.fmt==="D"||k.fmt==="X"||k.fmt==="N";
+    const d=isPct? (k.val-k.cval) : pct(k.val,k.cval);
+    const dHtml=isPct?chgPt(d,k.invert):chg(d,k.invert);
+    return `<div class="kpi" onclick="drillKPI('${k.k}','${k.lbl.replace(/'/g,"")}')">
+      <div class="lbl"><span style="color:var(--accent);font-size:13px">${KICON[k.k]||"◆"}</span> ${k.lbl}</div><div class="val">${fmtKPI(k.val,k.fmt)}</div>
+      <div class="sub">${dHtml} vs ${compLabel()} ${k.sub?("· "+k.sub):""}</div>
+      <canvas class="spark" id="spark${i}"></canvas></div>`;}).join("");
+  const risks=RISKS[UI.dom].map(r=>`<div class="item"><span class="badge ${r[0]}">${r[0]==="red"?"HIGH":"MED"}</span><span>${r[1]}</span><span class="impact neg">${r[2]}</span></div>`).join("");
+  const opps=OPPS[UI.dom].map(r=>`<div class="item"><span class="badge ${r[0]}">${r[0]==="green"?"READY":"EXPLORE"}</span><span>${r[1]}</span><span class="impact pos">${r[2]}</span></div>`).join("");
+  return `
+  <div class="kpirow">${kpis}</div>
+  <div class="card" style="margin-bottom:18px"><h3>Actual vs Forecast vs Target vs ${compLabel()} — ${UI.dom==="mfg"?"OEE":UI.dom==="sup"?"OTIF":"Net Revenue"} <span class="tag">MULTI-SCENARIO</span></h3><canvas id="ovMain" style="max-height:320px"></canvas></div>
+  <div class="grid2e">
+    <div class="card risklist"><h3>⚠ Top Risks <span class="tag">RANKED BY EBITDA-AT-RISK</span></h3>${risks}</div>
+    <div class="card opplist"><h3>◆ Top Opportunities <span class="tag">RANKED BY EBITDA UPSIDE</span></h3>${opps}</div>
+  </div>
+  <div class="card"><h3>Business Alerts & Exception Queue <span class="tag">LIVE</span></h3>${excQueue()}</div>`;
+ },
+ charts(){
+  const metric=UI.dom==="mfg"?"oee":UI.dom==="sup"?"otif":"rev";
+  const act=series(UI.year,metric), py=series(UI.year-1,metric);
+  const base=seriesFull(UI.year,metric); // fc/tgt run the complete year even when actuals stop mid-year
+  const mk=k=>base.map(v=>refVal(v,k,metric));
+  const isRev=metric==="rev";
+  const data=UI.period==="ytd"&&isRev?{a:cum(act),p:cum(py),f:cum(mk("fc")),t:cum(mk("tgt"))}:{a:act,p:py,f:mk("fc"),t:mk("tgt")};
+  charts.ov=new Chart(document.getElementById("ovMain"),{type:"line",data:{labels:MONTHS,datasets:[
+    {label:"Actual FY"+UI.year,data:data.a,borderColor:getComputedStyle(document.documentElement).getPropertyValue("--accent")||"#0e3a5d",borderWidth:2.5,tension:.3,pointRadius:2},
+    {label:"FY"+(UI.year-1),data:data.p,borderColor:"#94a3b8",borderWidth:1.5,tension:.3,pointRadius:0},
+    {label:"Forecast",data:data.f,borderColor:"#7c3aed",borderDash:[2,3],borderWidth:1.5,pointRadius:0,tension:.3},
+    {label:"Target",data:data.t,borderColor:"#16a34a",borderDash:[10,4],borderWidth:1.2,pointRadius:0,tension:.3}
+  ]},options:{responsive:true,plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{beginAtZero:false,ticks:{font:{size:11}}},x:{ticks:{font:{size:11}}}}}});
+  // sparks
+  const a=agg(UI.year,UI.period,UI.month),c=compAgg(a);
+  kpiDefs(a,c).forEach((k,i)=>{const el=document.getElementById("spark"+i);if(!el)return;
+    const m={rev:"rev",ebitdaAED:"ebitdaAED",gm:"gm",ts:"ts",otif:"otif",oee:"oee",inv:"inv",nrr:"nrr",scrap:"scrap"}[k.k]||"rev";
+    charts["sp"+i]=new Chart(el,{type:"line",data:{labels:MONTHS,datasets:[{data:series(UI.year,m),borderColor:"#94a3b8",borderWidth:1.4,pointRadius:0,tension:.35}]},options:{plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},responsive:false,animation:false}});});
+ }
+};
+function excQueue(){
+  const rows={
+   exe:[["red","Margin","Water division margin −1.2pp — PET resin +6% → raise 1.5L pack price 2% (+AED 9M)","Owner: RGM / Water","Escalated"],["red","OEE","Nabil plant OEE 78.1% vs target → schedule Line-4 maintenance in Shift C (+AED 3M)","Owner: Plant Mgr Nabil","Scheduled"],["amber","Promo ROI","KSA trade promo ROI 0.9× and declining → cut 3 dilutive promos, shift to bundles (+AED 5M)","Owner: KAM KSA","New"],["amber","Commodity","Wheat inventory hits safety stock in 6 days → advance PO & lock hedge (risk −AED 7M)","Owner: CPO","In progress"]],
+   fin:[["red","Accruals","Trade-spend accrual variance AED 4.2M in KSA MT","Owner: FP&A","New"],["amber","AR","3 distributors >60 DPD, exposure AED 9.6M","Owner: Credit","In progress"],["amber","FX","EGP hedge ratio 54% vs 70% policy","Owner: Treasury","New"]],
+   sup:[["red","OTIF","Supplier S-104: 4 consecutive late shipments","Owner: Category Mgr","Escalated"],["red","Stock-out","Water 500ml UAE DC cover 3.1 days vs 7 floor","Owner: Planning","In progress"],["amber","Inventory","Agri flour SKUs slow-moving AED 18M","Owner: S&OP","New"]],
+   mfg:[["red","Downtime","AD Line-3 chiller vibration anomaly detected","Owner: Maintenance","Scheduled"],["amber","Scrap","Kizad snacks line scrap 3.4% vs 2.5% target","Owner: Plant Mgr","New"],["amber","Changeover","Changeover time +12% MoM Kizad","Owner: CI Lead","In progress"]],
+   com:[["red","Promo","KSA multibuy campaign ROI 0.62x — kill decision needed","Owner: KAM KSA","Escalated"],["amber","Pricing","Competitor −8% price rollback UAE water 1.5L","Owner: RGM","New"],["amber","Distribution","Jordan numeric distribution −140 bps MoM","Owner: Sales Dir","In progress"]]}[UI.dom];
+  return rows.map(r=>`<div class="exc"><span class="sev" style="background:${r[0]==="red"?"var(--neg)":"var(--warn)"}"></span>
+   <b style="width:90px;flex:none">${r[1]}</b><span>${r[2]}</span>
+   <span class="act"><span class="chip">${r[3]}</span><span class="badge ${r[4]==="Escalated"?"red":r[4]==="New"?"blue":"amber"}">${r[4]}</span>
+   <button class="btn" onclick="toast('Action assigned & logged to workflow')">Assign</button></span></div>`).join("");
+}
+function drillKPI(k,lbl){
+  UI.tab="driver";render();toast("Drilled into driver tree: "+lbl);
+}
+
+/* ── Deck-aligned domain extras (Performance tab) ── */
+function domExtrasHTML(){
+ if(UI.dom==="com")return `<div class="grid2e">
+   <div class="card"><h3>Price Waterfall — List to Pocket (index) <span class="tag">RGM</span></h3><canvas id="exWater"></canvas></div>
+   <div class="card"><h3>Promotion ROI by Mechanic <span class="tag">TPM</span></h3><canvas id="exPromo"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Deep discounts destroy value at 0.7× — shifting 40% of that spend to bundles adds ~AED 11M gross profit.</div></div></div>
+  <div class="grid2e">
+   <div class="card"><h3>Promotion Effectiveness Matrix — ROI × Volume Uplift <span class="tag">TPM</span></h3><canvas id="comPromoMx"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Bubble size = trade spend. Bottom-left quadrant (low ROI, low uplift) = kill list.</div></div>
+   <div class="card"><h3>Assortment Tree — Revenue by Category <span class="tag">TREEMAP</span></h3>${assortTreemap()}</div>
+  </div>
+  <div class="grid2e">
+   <div class="card"><h3>Pocket Margin Heatmap — brand × key account (%) <span class="tag">RGM</span></h3>${pocketHeatmap()}
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Red cells = renegotiation targets. Click-through re-slices waterfall & promo map.</div></div>
+   <div class="card"><h3>SKU Action Drill — AI recommended actions <span class="tag">2,341 ROWS</span></h3>
+    <table class="dt"><thead><tr><th>SKU × Account</th><th class="num">Pocket %</th><th>Recommended action</th><th class="num">Value</th></tr></thead><tbody>
+    ${[["Al Ain 1.5L × Carrefour",8.2,"Reduce promo depth 25→15%","+AED 2.1M"],["Nabil Kofta × Lulu",11.4,"Delist slow variant; upsize hero pack","+AED 1.4M"],["GM Flour 5kg × Trad. Trade",6.9,"Move to index-linked pricing","+AED 3.2M"],["Abu Auf Mix × Online",22.8,"Extend bundle — ROI 2.4×","+AED 0.9M"],["Al Foah 500g × Spinneys",14.1,"Hold — healthy margin","—"]].map(r=>
+     `<tr><td><b>${r[0]}</b></td><td class="num ${r[1]<10?"neg":"pos"}">${r[1]}%</td><td style="font-size:11.5px">${r[2]}</td><td class="num">${r[3]}</td></tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  <div class="card" style="margin-bottom:18px"><h3>Revenue Driver Tree — Group NR decomposition <span class="tag">DRIVERS</span></h3>${revDriverTree()}</div>`;
+ if(UI.dom==="mfg")return `<div class="grid2e">
+   <div class="card"><h3>Downtime Reasons — Pareto (% of total) <span class="tag">RCA</span></h3><canvas id="exPareto"></canvas></div>
+   <div class="card"><h3>OEE by Plant <span class="tag">BY PLANT</span></h3><canvas id="exPlant"></canvas></div></div>
+  <div class="grid2e">
+   <div class="card"><h3>OEE Decomposition — Availability × Performance × Quality losses <span class="tag">STACKED</span></h3><canvas id="mfgOEED"></canvas></div>
+   <div class="card"><h3>Machine Timeline — last 24h status by line <span class="tag">LIVE MES</span></h3>${machineTimeline()}</div>
+  </div>
+  <div class="grid2e">
+   <div class="card"><h3>OEE Loss Waterfall — 100% → actual (points) <span class="tag">LOSS TREE</span></h3><canvas id="mfgLossWF"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Changeovers are the biggest controllable loss — SMED program targets 3.1 pts back.</div></div>
+   <div class="card"><h3>Line × Shift Heatmap — OEE % <span class="tag">HOTSPOT</span></h3>${lineShiftHeat()}
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Night shift on Line 3 is the outlier — not the whole plant. Target the fix precisely.</div></div>
+  </div>
+  <div class="card" style="margin-bottom:18px"><h3>Predictive Maintenance Alerts <span class="tag">ML · SENSOR</span></h3>
+   <table class="dt"><thead><tr><th>Asset</th><th>Signal</th><th class="num">Failure window</th><th class="num">Confidence</th><th>Action</th></tr></thead><tbody>
+   ${[["Filler F-301 (Line 3)","Bearing vibration drift +38%","9–16 days","91%","Swap scheduled — Saturday maintenance window"],["Chiller CH-12 (Al Ain)","Compressor amp draw rising","14–28 days","76%","Order parts; monitor daily"],["Palletizer P-2 (Kizad)","Servo temperature spikes","21–35 days","64%","Inspect at next planned stop"]].map(r=>
+    `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td style="font-size:11.5px">${r[4]}</td></tr>`).join("")}
+   </tbody></table></div>
+  <div class="card" style="margin-bottom:18px"><h3>Production Flow — Raw Material → Process → Pack → Warehouse <span class="tag">SANKEY</span></h3>${productionSankey()}</div>`;
+ if(UI.dom==="sup")return `<div class="grid2e">
+   <div class="card"><h3>Commodity Price vs Hedge (indexed, 100 = hedge) <span class="tag">COMMODITY</span></h3><canvas id="exHedge"></canvas></div>
+   <div class="card"><h3>Top Strategic Suppliers — Live Scorecard <span class="tag">SUPPLIER 360</span></h3>
+    <table class="dt"><thead><tr><th>Supplier</th><th class="num">OTIF</th><th class="num">Quality</th><th class="num">Lead Time</th><th>Risk</th><th>Score</th></tr></thead><tbody>
+    ${[["Emirates Mills",95.8,99.0,5.1,"green","Low","A+"],["Gulf Packaging",91.0,97.5,6.8,"amber","Med","B+"],["AgriGrain Intl",88.2,95.0,8.2,"red","High","C"],["FreshPoultry Co",94.1,98.2,4.6,"green","Low","A"],["DeltaLogistics",87.6,96.1,5.9,"amber","Med","B"]].map(r=>
+     `<tr onclick="entity360('${"SUP-"+r[0].split(" ")[0].toUpperCase()}')" style="cursor:pointer"><td><b>${r[0]}</b></td><td class="num">${r[1]}%</td><td class="num">${r[2]}%</td><td class="num">${r[3]}d</td><td><span class="badge ${r[4]}">${r[5]}</span></td><td><b>${r[6]}</b></td></tr>`).join("")}
+    </tbody></table><div style="font-size:11px;color:var(--ink2);margin-top:6px">Click a row for the Supplier 360 card — PO history, quality audits, contracts & risk.</div></div></div>
+  <div class="grid2e">
+   <div class="card"><h3>Supplier Risk Heatmap — dimension × supplier <span class="tag">RISK</span></h3>${supplierHeatmap()}</div>
+   <div class="card"><h3>Inventory Aging Matrix — category × age bucket (AED M) <span class="tag">AGING</span></h3>${inventoryAging()}</div>
+  </div>
+  <div class="grid2e">
+   <div class="card"><h3>OTIF by Key Account — vs 96% SLA <span class="tag">SERVICE</span></h3><canvas id="supOTIF"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Carrefour & Lulu trending below SLA — flagged before penalty clauses trigger.</div></div>
+   <div class="card"><h3>Inventory Days-of-Cover vs Target — by category <span class="tag">STOCK HEALTH</span></h3><canvas id="supDOC"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Dates & coffee overstocked; protein tight vs food-security floor.</div></div>
+  </div>
+  <div class="grid2e">
+   <div class="card"><h3>Should-Cost Gap — paid vs modeled (AED M annualized) <span class="tag">PROCUREMENT AI</span></h3><canvas id="supShould"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Wheat gap AED 4.0M → hedge trigger raised; PET renegotiation queued.</div></div>
+   <div class="card"><h3>Stock-Out Risk — next 21 days, per SKU <span class="tag">PREDICTIVE</span></h3>
+    <table class="dt"><thead><tr><th>SKU</th><th class="num">Risk</th><th class="num">Days cover</th><th>Recommended intervention</th></tr></thead><tbody>
+    ${[["Al Ain 500ml 24-pack","82%",4.2,"Expedite Kizad transfer + swap Line 2 changeover"],["Grand Mills Flour 10kg","67%",6.1,"Release safety stock; pull PO-4471 forward 5 days"],["Nabil Frozen Kofta","54%",7.8,"Rebalance from KSA DC (3 trucks)"],["Al Foah Dates 1kg","18%",21.4,"No action — monitor"],["Abu Auf Coffee 250g","9%",34.0,"Reduce next order 20% (overstock)"]].map(r=>
+     `<tr><td><b>${r[0]}</b></td><td class="num"><span class="badge ${parseFloat(r[1])>60?"red":parseFloat(r[1])>40?"amber":"green"}">${r[1]}</span></td><td class="num">${r[2]}d</td><td style="font-size:11.5px">${r[3]}</td></tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  <div class="card netmap" style="margin-bottom:18px"><h3>Supply Network Map — supplier → port → plant → DC <span class="tag">NETWORK</span></h3>${networkMap()}</div>`;
+ if(UI.dom==="fin")return `<div class="grid2e">
+   <div class="card"><h3>Top Movers — Net Margin by Brand (pp YoY) <span class="tag">BRAND P&L</span></h3><canvas id="exBrand"></canvas></div>
+   <div class="card"><h3>Trade Investment Split <span class="tag">TPM</span></h3><canvas id="exTI"></canvas></div></div>
+  <div class="grid2e">
+   <div class="card"><h3>EBITDA Bridge — ${compLabel()} → Actual (AED M) <span class="tag">BRIDGE</span></h3><canvas id="finBridge"></canvas></div>
+   <div class="card"><h3>Margin Waterfall — Net Revenue → EBITDA % <span class="tag">P&L</span></h3><canvas id="finMargin"></canvas></div>
+  </div>
+  <div class="grid2e">
+   <div class="card"><h3>Cash Conversion Cycle — DSO + DIO − DPO <span class="tag">WORKING CAPITAL</span></h3><canvas id="finCCC"></canvas></div>
+   <div class="card"><h3>Profitability Tree — RONA decomposition <span class="tag">DUPONT</span></h3>${profitTree()}</div>
+  </div>`;
+ return "";
+}
+/* ── premium HTML/SVG visuals ── */
+function heat(v){return v>=75?"#dc2626":v>=50?"#ea580c":v>=30?"#d97706":v>=15?"#eab308":"#16a34a";}
+function lineShiftHeat(){
+ const lines=["Line 1","Line 2","Line 3","Line 4"],shifts=["Day","Evening","Night"];
+ const v={"Line 1":[87,85,83],"Line 2":[86,84,82],"Line 3":[84,80,68],"Line 4":[88,86,85]};
+ const col=x=>x>=85?"#16a34a":x>=78?"#d97706":"#dc2626";
+ return `<div style="display:grid;grid-template-columns:70px repeat(3,1fr);gap:4px;font-size:11.5px">
+  <div></div>${shifts.map(sh=>`<div style="text-align:center;font-weight:700;color:var(--ink2)">${sh}</div>`).join("")}
+  ${lines.map(l=>`<div style="font-weight:700;align-self:center">${l}</div>`+v[l].map(x=>`<div style="background:${col(x)}22;border:1px solid ${col(x)};border-radius:6px;text-align:center;padding:9px 0;font-weight:800;color:${col(x)}">${x}%</div>`).join("")).join("")}
+ </div>`;}
+function pocketHeatmap(){
+ const brands=["Al Ain","Grand Mills","Nabil","Al Foah","Abu Auf"],accts=["Carrefour","Lulu","Spinneys","Trad. Trade","Online"];
+ const v=[[9,12,15,11,18],[7,8,13,6,14],[11,10,16,9,19],[14,13,17,12,21],[16,15,20,13,23]];
+ const col=x=>x>=15?"#16a34a":x>=10?"#d97706":"#dc2626";
+ return `<div style="display:grid;grid-template-columns:80px repeat(5,1fr);gap:4px;font-size:11px">
+  <div></div>${accts.map(a=>`<div style="text-align:center;font-weight:700;color:var(--ink2)">${a}</div>`).join("")}
+  ${brands.map((b,i)=>`<div style="font-weight:700;align-self:center">${b}</div>`+v[i].map(x=>`<div onclick="toast('Re-slicing waterfall & promo map for this cell')" style="cursor:pointer;background:${col(x)}22;border:1px solid ${col(x)};border-radius:6px;text-align:center;padding:8px 0;font-weight:800;color:${col(x)}">${x}%</div>`).join("")).join("")}
+ </div>`;}
+function supplierHeatmap(){
+ const dims=["Financial","Delivery","Quality","Geo/Political","Concentration"];
+ const sup=[["Emirates Mills",[10,8,5,20,35]],["Gulf Packaging",[35,28,18,25,55]],["AgriGrain Intl",[70,62,40,58,45]],["FreshPoultry Co",[15,12,9,22,30]],["DeltaLogistics",[42,55,25,66,38]]];
+ return `<table class="hm"><thead><tr><th style="text-align:left">Supplier</th>${dims.map(d=>`<th>${d}</th>`).join("")}</tr></thead><tbody>`+
+  sup.map(r=>`<tr><td class="rowh">${r[0]}</td>${r[1].map(v=>`<td style="background:${heat(v)}">${v}</td>`).join("")}</tr>`).join("")+
+  `</tbody></table><div style="font-size:11px;color:var(--ink2);margin-top:6px">Score 0–100 (higher = riskier). AgriGrain Intl and DeltaLogistics breach the 60-point escalation threshold.</div>`;}
+function inventoryAging(){
+ const buckets=["0–30d","31–60d","61–90d","91–180d",">180d"];
+ const cats=[["Raw Materials",[142,64,28,14,6]],["Packaging",[88,41,17,9,4]],["WIP",[36,12,4,1,0]],["Finished Goods",[210,92,38,22,11]],["Spares/MRO",[18,14,9,12,8]]];
+ return `<table class="hm"><thead><tr><th style="text-align:left">Category</th>${buckets.map(b=>`<th>${b}</th>`).join("")}</tr></thead><tbody>`+
+  cats.map(r=>`<tr><td class="rowh">${r[0]}</td>${r[1].map((v,i)=>`<td style="background:${i>=3&&v>5?heat(60+v):"#0d9488"};opacity:${(0.45+0.55*Math.min(1,v/210)).toFixed(2)}">${v}</td>`).join("")}</tr>`).join("")+
+  `</tbody></table><div style="font-size:11px;color:var(--ink2);margin-top:6px">AED 51M sits beyond 90 days — flour SKUs & spares dominate; liquidation plan covers AED 18M.</div>`;}
+function networkMap(){
+ const node=(x,y,c,t,s)=>`<circle cx="${x}" cy="${y}" r="10" fill="${c}"/><text x="${x}" y="${y+24}" font-size="10" text-anchor="middle" fill="#334155" font-weight="600">${t}</text><text x="${x}" y="${y+35}" font-size="8.5" text-anchor="middle" fill="#64748b">${s||""}</text>`;
+ const link=(x1,y1,x2,y2,c,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" opacity=".6"/>`;
+ return `<svg viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg">
+  <text x="70" y="18" font-size="10" fill="#64748b" font-weight="700">SUPPLIERS</text><text x="290" y="18" font-size="10" fill="#64748b" font-weight="700">PORTS / GATEWAYS</text><text x="525" y="18" font-size="10" fill="#64748b" font-weight="700">PLANTS</text><text x="755" y="18" font-size="10" fill="#64748b" font-weight="700">DCs / MARKETS</text>
+  ${link(90,60,320,80,"#16a34a",3)}${link(90,120,320,80,"#16a34a",2.5)}${link(90,180,320,170,"#dc2626",3.5)}${link(90,120,320,170,"#d97706",2)}
+  ${link(340,80,550,70,"#16a34a",3.5)}${link(340,80,550,140,"#16a34a",2.5)}${link(340,170,550,200,"#dc2626",3)}${link(340,170,550,140,"#d97706",2)}
+  ${link(570,70,790,60,"#16a34a",3)}${link(570,140,790,120,"#16a34a",2.5)}${link(570,200,790,190,"#d97706",2.5)}${link(570,140,790,190,"#16a34a",1.5)}
+  ${node(90,60,"#16a34a","Emirates Mills","wheat · OTIF 96%")}${node(90,120,"#d97706","Gulf Packaging","PET · OTIF 91%")}${node(90,180,"#dc2626","AgriGrain Intl","grain · OTIF 88%")}
+  ${node(330,80,"#16a34a","Jebel Ali","dwell 1.8d")}${node(330,170,"#dc2626","Alexandria","dwell 6.4d ▲")}
+  ${node(560,70,"#16a34a","Al Ain Water","OEE 88.9%")}${node(560,140,"#16a34a","Grand Mills","OEE 80.9%")}${node(560,200,"#d97706","Egypt Flour","OEE 81.7%")}
+  ${node(790,60,"#16a34a","UAE DC","OTIF 95%")}${node(790,120,"#16a34a","KSA DC","OTIF 93%")}${node(790,190,"#d97706","Egypt DC","OTIF 88% ▼")}
+ </svg><div style="font-size:11px;color:var(--ink2)">Edge width = flow volume · colour = health. The Alexandria corridor (red) drives the Egypt OTIF miss — dual-source via Jebel Ali recommended.</div>`;}
+function machineTimeline(){
+ const seg=(w,c)=>`<div class="gseg" style="width:${w}%;background:${c}"></div>`;
+ const C={run:"#16a34a",idle:"#d97706",down:"#dc2626",co:"#2563eb"};
+ const rows=[["AD Line 1",[[62,"run"],[6,"co"],[28,"run"],[4,"idle"]]],
+  ["AD Line 3 ⚠",[[30,"run"],[22,"down"],[18,"run"],[12,"down"],[18,"run"]]],
+  ["Kizad Snacks 2",[[48,"run"],[14,"co"],[30,"run"],[8,"co"]]],
+  ["Al Ain Water 5",[[92,"run"],[3,"idle"],[5,"run"]]],
+  ["Egypt Flour 1",[[55,"run"],[10,"idle"],[25,"run"],[10,"down"]]]];
+ return `<div class="gantt">${rows.map(r=>`<div class="grow"><div class="glbl">${r[0]}</div><div class="gbar">${r[1].map(x=>seg(x[0],C[x[1]])).join("")}</div></div>`).join("")}
+ <div style="display:flex;gap:14px;margin-top:8px;font-size:10.5px;color:var(--ink2)"><span>■ <b style="color:#16a34a">Run</b></span><span>■ <b style="color:#2563eb">Changeover</b></span><span>■ <b style="color:#d97706">Idle</b></span><span>■ <b style="color:#dc2626">Downtime</b></span></div>
+ <div style="font-size:11px;color:var(--ink2);margin-top:4px">AD Line 3 lost 34% of the last 24h to chiller trips — predictive model flags 78% failure probability within 30 days.</div></div>`;}
+function productionSankey(){
+ const band=(x1,y1,x2,y2,h,c,o)=>`<path d="M ${x1} ${y1} C ${(x1+x2)/2} ${y1}, ${(x1+x2)/2} ${y2}, ${x2} ${y2} L ${x2} ${y2+h} C ${(x1+x2)/2} ${y2+h}, ${(x1+x2)/2} ${y1+h}, ${x1} ${y1+h} Z" fill="${c}" opacity="${o||.55}"/>`;
+ const box=(x,y,h,c,t,v)=>`<rect x="${x}" y="${y}" width="16" height="${h}" rx="3" fill="${c}"/><text x="${x+22}" y="${y+h/2}" font-size="10.5" fill="#1e293b" font-weight="700">${t}</text><text x="${x+22}" y="${y+h/2+12}" font-size="9.5" fill="#64748b">${v}</text>`;
+ return `<svg viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg">
+  ${band(66,30,300,25,70,"#0d9488")}${band(66,110,300,100,45,"#d97706")}${band(66,165,300,150,35,"#9333ea")}
+  ${band(316,25,560,30,140,"#0e3a5d",.4)}${band(316,170,560,178,16,"#dc2626",.7)}
+  ${band(576,30,820,35,128,"#16a34a",.5)}${band(576,162,820,172,10,"#d97706",.7)}
+  ${box(50,30,70,"#0d9488","Grains & Flour","412 kt")}${box(50,110,45,"#d97706","Packaging","96 kt")}${box(50,165,35,"#9333ea","Protein/Other","74 kt")}
+  ${box(300,25,150,"#0e3a5d","Processing","568 kt in")}
+  ${box(560,30,132,"#16a34a","Packing & QC","540 kt")}${box(560,168,18,"#dc2626","Scrap/Loss","13 kt · 2.3%")}
+  ${box(820,35,128,"#16a34a","Warehouse/FG","527 kt")}${box(820,168,14,"#d97706","Rework","6 kt")}
+ </svg><div style="font-size:11px;color:var(--ink2)">Material flow, trailing 12m. Scrap of 2.3% (13 kt) is concentrated in fill-line giveaway — worth AED 9M annually.</div>`;}
+function profitTree(){
+ const n=(t,v,cls)=>`<div class="node ${cls||""}" style="cursor:default"><div class="nt">${t}</div><div class="nv">${v}</div></div>`;
+ return `<div class="tree"><div class="treecol">${n("RONA","18.4%","good")}</div>
+ <div class="treecol">${n("EBITDA Margin","14.9%","good")}${n("Asset Turnover","1.24x","mid")}</div>
+ <div class="treecol">${n("Gross Margin","33.4%","good")}${n("Trade Spend","−11.2%","mid")}${n("SG&A","−9.4%","good")}${n("Working Capital","AED 612M","mid")}${n("Fixed Assets","AED 3.1B","good")}</div></div>
+ <div style="font-size:11px;color:var(--ink2);margin-top:6px">DuPont-style decomposition — improving trade-spend efficiency by 50 bps lifts RONA ~0.9 pt.</div>`;}
+function assortTreemap(){
+ const items=[["Water & Food",38,"#0e3a5d"],["Snacking",22,"#0d9488"],["Protein & Frozen",18,"#d97706"],["Agri-Business",14,"#9333ea"],["Other",8,"#64748b"]];
+ return `<div class="tmap">${items.map(i=>`<div class="tblk" style="width:calc(${i[1]}% * 1.9);background:${i[2]}"><b>${i[0]}</b><span>${i[1]}% of NR · GM ${(28+i[1]*.3).toFixed(0)}%</span></div>`).join("")}</div>
+ <div style="font-size:11px;color:var(--ink2);margin-top:6px">Block size = revenue share. Tail 20% of SKUs contribute 4% of NR at 15.3% pocket margin — rationalization candidates.</div>`;}
+function revDriverTree(){
+ const n=(t,v,cls)=>`<div class="node ${cls||""}" style="cursor:default"><div class="nt">${t}</div><div class="nv">${v}</div></div>`;
+ return `<div class="tree"><div class="treecol">${n("Net Revenue Growth","+6.9%","good")}</div>
+ <div class="treecol">${n("Volume","+3.1%","good")}${n("Price","+2.3%","good")}${n("Mix","+1.5%","good")}</div>
+ <div class="treecol">${n("Distribution gains","+1.8%","good")}${n("Velocity / rotation","+1.3%","good")}${n("Headline price","+1.7%","good")}${n("Price-pack architecture","+0.6%","good")}${n("Premium mix-up","+0.9%","good")}${n("Channel mix (e-com)","+0.6%","good")}</div></div>`;}
+
+function domExtrasCharts(){
+ const acc=getComputedStyle(document.getElementById("content")).getPropertyValue("--accent");
+ if(UI.dom==="com"){
+  const steps=[["List Price",100],["Discounts",-3.1],["Rebates",-1.4],["Promo Allowances",-2.1],["Pocket Price",null]];
+  let run=100;const bars=[[0,100]];const lbls=["List Price"];
+  steps.slice(1,4).forEach(p=>{bars.push([run+p[1],run]);lbls.push(p[0]);run+=p[1];});
+  bars.push([0,run]);lbls.push("Pocket Price");
+  charts.exW=new Chart(document.getElementById("exWater"),{type:"bar",data:{labels:lbls,datasets:[{data:bars,
+   backgroundColor:bars.map((b,i)=>i===0||i===bars.length-1?"#64748b":"#dc2626")}]},
+   options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw[1]-c.raw[0]).toFixed(1)+" idx pts"}}}}});
+  charts.exP=new Chart(document.getElementById("exPromo"),{type:"bar",data:{labels:["Multibuy bundles","Loyalty price-off","Display + feature","Shelf price-off","Deep discount >25%"],
+   datasets:[{data:[2.4,1.8,1.3,0.9,0.7],backgroundColor:[.24,.18,.13,.09,.07].map((_,i)=>[2.4,1.8,1.3,0.9,0.7][i]>=1?"#16a34a":"#dc2626")}]},
+   options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+"x ROI"}}},scales:{x:{title:{display:true,text:"ROI (x)"}}}}});
+  const promos=[{l:"Bundles KSA",x:2.4,y:18,r:12},{l:"Loyalty UAE",x:1.8,y:12,r:9},{l:"Display+Feature",x:1.3,y:9,r:10},{l:"Shelf price-off",x:0.9,y:7,r:11},{l:"Deep discount KSA",x:0.7,y:14,r:15},{l:"Multibuy Egypt",x:0.6,y:5,r:8}];
+  charts.cpm=new Chart(document.getElementById("comPromoMx"),{type:"bubble",data:{datasets:promos.map(p=>({label:p.l,data:[{x:p.x,y:p.y,r:p.r}],backgroundColor:p.x>=1?"rgba(22,163,74,.55)":"rgba(220,38,38,.55)"}))},
+   options:{plugins:{legend:{position:"right",labels:{boxWidth:10,font:{size:10.5}}}},scales:{x:{title:{display:true,text:"ROI (x)"},min:0,max:3},y:{title:{display:true,text:"Volume uplift (%)"}}}}});
+ }
+ if(UI.dom==="mfg"){
+  charts.exPa=new Chart(document.getElementById("exPareto"),{type:"bar",data:{labels:["Chillers/Refrig.","Changeovers","Packaging jams","Material starvation","Electrical","Other"],
+   datasets:[{type:"bar",label:"% of downtime",data:[31,24,18,11,9,7],backgroundColor:acc},
+    {type:"line",label:"Cumulative %",data:[31,55,73,84,93,100],borderColor:"#dc2626",borderWidth:2,yAxisID:"y1",pointRadius:3}]},
+   options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{max:40},y1:{position:"right",min:0,max:100,grid:{display:false}}}}});
+  charts.exPl=new Chart(document.getElementById("exPlant"),{type:"bar",data:{labels:["Al Ain Water","KSA Water","Kizad Snacks","Egypt Flour","Grand Mills","Nabil (AD Protein)"],
+   datasets:[{label:"OEE",data:[88.9,86.2,83.5,81.7,80.9,78.1],backgroundColor:[88.9,86.2,83.5,81.7,80.9,78.1].map(v=>v>=85?"#16a34a":v>=80?"#d97706":"#dc2626")},
+    {label:"Target 85%",data:[85,85,85,85,85,85],type:"line",borderColor:"#334155",borderDash:[6,4],pointRadius:0,borderWidth:1.4}]},
+   options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{min:70,max:92}}}});
+  // OEE loss waterfall: 100 -> actual
+  const lw=[["Theoretical",100],["Planned stops",-4.8],["Changeovers",-8.3],["Breakdowns",-5.2],["Minor stops / speed",-4.6],["Quality / rework",-2.9]];
+  let lrun=100;const lbars=[[0,100]];const llbls=["Theoretical"];
+  lw.slice(1).forEach(p=>{lbars.push([lrun+p[1],lrun]);llbls.push(p[0]);lrun+=p[1];});
+  lbars.push([0,lrun]);llbls.push("Actual OEE");
+  charts.lwf=new Chart(document.getElementById("mfgLossWF"),{type:"bar",data:{labels:llbls,datasets:[{data:lbars,
+   backgroundColor:lbars.map((b,i)=>i===0?"#64748b":i===lbars.length-1?"#0d9488":"#dc2626")}]},
+   options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw[1]-c.raw[0]).toFixed(1)+" pts"}}},scales:{y:{max:100}}}});
+  const plants=["Al Ain Water","KSA Water","Kizad Snacks","Egypt Flour","Grand Mills","AD Protein"];
+  charts.oed=new Chart(document.getElementById("mfgOEED"),{type:"bar",data:{labels:plants,datasets:[
+   {label:"OEE",data:[88.9,86.2,83.5,81.7,80.9,78.1],backgroundColor:acc},
+   {label:"Availability loss",data:[4.2,5.1,6.0,7.2,7.8,11.4],backgroundColor:"#dc2626"},
+   {label:"Performance loss",data:[4.4,5.6,6.8,7.0,7.4,7.3],backgroundColor:"#d97706"},
+   {label:"Quality loss",data:[2.5,3.1,3.7,4.1,3.9,3.2],backgroundColor:"#9333ea"}]},
+   options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{x:{stacked:true},y:{stacked:true,max:100}}}});
+ }
+ if(UI.dom==="sup"){
+  charts.sO=new Chart(document.getElementById("supOTIF"),{type:"bar",data:{labels:["Carrefour","Lulu","Spinneys","Union Coop","Trad. Trade","Online"],
+   datasets:[{label:"OTIF",data:[93.8,94.6,97.2,96.4,95.1,97.8],backgroundColor:[93.8,94.6,97.2,96.4,95.1,97.8].map(v=>v>=96?"#16a34a":v>=95?"#d97706":"#dc2626")},
+    {label:"SLA 96%",data:Array(6).fill(96),type:"line",borderColor:"#334155",borderDash:[6,4],pointRadius:0,borderWidth:1.4}]},
+   options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{min:90,max:100}}}});
+  charts.sD=new Chart(document.getElementById("supDOC"),{type:"bar",data:{labels:["Water","Flour","Feed","Protein","Dates","Coffee & Snacks"],
+   datasets:[{label:"Days of cover",data:[18,42,38,11,64,58],backgroundColor:[18,42,38,11,64,58].map((v,i)=>{const t=[15,35,35,14,40,35][i];return v<t*0.85?"#dc2626":v>t*1.35?"#d97706":"#16a34a";})},
+    {label:"Target",data:[15,35,35,14,40,35],type:"line",borderColor:"#334155",borderDash:[6,4],pointRadius:3,borderWidth:1.4}]},
+   options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}}}});
+  charts.sS=new Chart(document.getElementById("supShould"),{type:"bar",data:{labels:["Wheat","PET resin","Poultry","Corrugate","Freight"],
+   datasets:[{label:"Paid vs should-cost gap",data:[4.0,2.2,1.5,0.8,1.1],backgroundColor:"#dc2626"}]},
+   options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>"AED "+c.raw+"M annualized gap"}}},scales:{x:{title:{display:true,text:"AED M"}}}}});
+  const idx=(b,v)=>MONTHS.map((_,m)=>b+Math.sin(m/1.9)*v+m*0.6);
+  charts.exH=new Chart(document.getElementById("exHedge"),{type:"line",data:{labels:MONTHS,datasets:[
+   {label:"Wheat spot",data:idx(104,5),borderColor:"#d97706",borderWidth:2,tension:.3,pointRadius:0},
+   {label:"PET resin spot",data:idx(101,7),borderColor:"#9333ea",borderWidth:2,tension:.3,pointRadius:0},
+   {label:"Poultry spot",data:idx(98,4),borderColor:"#0d9488",borderWidth:2,tension:.3,pointRadius:0},
+   {label:"Hedge (100)",data:Array(12).fill(100),borderColor:"#334155",borderDash:[6,4],borderWidth:1.4,pointRadius:0}]},
+   options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}}}});
+ }
+ if(UI.dom==="fin"){
+  charts.exB=new Chart(document.getElementById("exBrand"),{type:"bar",data:{labels:["Al Ain Water","Abu Auf","Al Foah","Nabil Foods","Grand Mills"],
+   datasets:[{data:[0.9,0.5,0.3,-0.4,-0.7],backgroundColor:[0.9,0.5,0.3,-0.4,-0.7].map(v=>v>=0?"#16a34a":"#dc2626")}]},
+   options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw>=0?"+":"")+c.raw+" pp net margin YoY"}}}}});
+  charts.exT=new Chart(document.getElementById("exTI"),{type:"doughnut",data:{labels:["Promotions 62%","Rebates 21%","Discounts 11%","Customer Funding 6%"],
+   datasets:[{data:[62,21,11,6],backgroundColor:["#0d9488","#2563eb","#d97706","#9333ea"]}]},
+   options:{plugins:{legend:{position:"right",labels:{boxWidth:11,font:{size:11}}}}}});
+  // EBITDA Bridge
+  const a=agg(UI.year,UI.period,UI.month),c=compAgg(a);
+  const dE=a.ebitdaAED-c.ebitdaAED;
+  const p0=[["Volume",dE*.42],["Price/Mix",dE*.61],["COGS inflation",-Math.abs(dE)*.34],["Trade spend",-Math.abs(dE)*.16],["Productivity",Math.abs(dE)*.22]];
+  const other=dE-p0.reduce((s,x)=>s+x[1],0);
+  let run=c.ebitdaAED;const bars=[[0,c.ebitdaAED]];const lbls=[compLabel()];
+  [...p0,["Other",other]].forEach(p=>{bars.push([run,run+p[1]]);lbls.push(p[0]);run+=p[1];});
+  bars.push([0,a.ebitdaAED]);lbls.push("Actual");
+  charts.fbr=new Chart(document.getElementById("finBridge"),{type:"bar",data:{labels:lbls,datasets:[{data:bars,
+   backgroundColor:bars.map((b,i)=>i===0||i===bars.length-1?"#64748b":(b[1]>=b[0]?"#16a34a":"#dc2626"))}]},
+   options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>fmtA(Math.abs(x.raw[1]-x.raw[0]))}}},scales:{y:{beginAtZero:false}}}});
+  // Margin waterfall NR -> EBITDA
+  let r2=100;const b2=[[0,100]];const l2=["Net Revenue"];
+  [["COGS",-(100-a.gm)],["Trade/promo",-a.ts*0.35],["SG&A",-9.4],["Other opex",-(a.gm-a.ts*0.35-9.4-a.eb)]].forEach(p=>{b2.push([r2+p[1],r2]);l2.push(p[0]);r2+=p[1];});
+  b2.push([0,a.eb]);l2.push("EBITDA %");
+  charts.fmw=new Chart(document.getElementById("finMargin"),{type:"bar",data:{labels:l2,datasets:[{data:b2,
+   backgroundColor:b2.map((b,i)=>i===0?"#0e3a5d":i===b2.length-1?"#16a34a":"#dc2626")}]},
+   options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>(x.raw[1]-x.raw[0]).toFixed(1)+" % of NR"}}},scales:{y:{beginAtZero:true}}}});
+  // Cash conversion cycle
+  const dio=MONTHS.map((_,m)=>52-(UI.year-2023)*2.2+Math.sin(m/2)*2);
+  const dso=MONTHS.map((_,m)=>38-(UI.year-2023)*0.8+Math.cos(m/2.4)*1.5);
+  const dpo=MONTHS.map((_,m)=>55+(UI.year-2023)*1.5+Math.sin(m/3)*1.8);
+  const ccc=MONTHS.map((_,m)=>dio[m]+dso[m]-dpo[m]);
+  charts.fcc=new Chart(document.getElementById("finCCC"),{type:"line",data:{labels:MONTHS,datasets:[
+   {label:"DIO",data:dio,borderColor:"#d97706",borderWidth:1.6,tension:.3,pointRadius:0},
+   {label:"DSO",data:dso,borderColor:"#2563eb",borderWidth:1.6,tension:.3,pointRadius:0},
+   {label:"DPO",data:dpo,borderColor:"#9333ea",borderWidth:1.6,tension:.3,pointRadius:0},
+   {label:"CCC (days)",data:ccc,borderColor:"#0e3a5d",borderWidth:2.6,tension:.3,pointRadius:2}]},
+   options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{title:{display:true,text:"days"}}}}});
+ }
+}
+
+/* ═══════════ PERFORMANCE TAB ═══════════ */
+const renderPerformance={
+ html(){
+  return `
+  <div class="grid2e">
+    <div class="card" style="grid-column:1/-1"><h3>Multi-Year Trend — FY2023 · FY2024 · FY2025 · FY2026 <span class="tag">${UI.period.toUpperCase()}</span></h3><canvas id="pfTrend" style="max-height:300px"></canvas></div>
+  </div>
+  <div class="grid2e">
+    <div class="card"><h3>Geographic Analysis — ${periodLabel()} <span class="tag">CROSS-FILTERS</span></h3><canvas id="pfGeo"></canvas><div style="font-size:11px;color:var(--ink2);margin-top:6px">Click a bar to cross-filter the whole platform to that market.</div></div>
+    <div class="card"><h3>Contribution / Variance Waterfall — Δ vs ${compLabel()} <span class="tag">VARIANCE</span></h3><canvas id="pfWater"></canvas></div>
+  </div>
+  ${domExtrasHTML()}
+  <div class="card"><h3>Division Scorecard — Actual · Forecast · Target · ${compLabel()}</h3>${divTable()}</div>`;
+ },
+ charts(){
+  const metric=UI.dom==="mfg"?"oee":UI.dom==="sup"?"otif":UI.dom==="com"?"nrr":"rev";
+  const isRev=metric==="rev";
+  const dsets=YEARS.map((y,i)=>({label:"FY"+y,data:(UI.period==="ytd"&&isRev)?cum(series(y,metric)):series(y,metric),
+    borderColor:["#cbd5e1","#94a3b8","#64748b",getComputedStyle(document.getElementById("content")).getPropertyValue("--accent")][i],
+    borderWidth:i===3?2.6:1.6,tension:.3,pointRadius:i===3?2:0}));
+  charts.t=new Chart(document.getElementById("pfTrend"),{type:"line",data:{labels:MONTHS,datasets:dsets},
+   options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{beginAtZero:false}}}});
+  // Geo bars
+  const geoVals=GEOS.map(g=>agg(UI.year,UI.period,UI.month,null,[g]).rev);
+  const geoPy=GEOS.map(g=>agg(UI.year-1,UI.period,UI.month,null,[g]).rev);
+  charts.g=new Chart(document.getElementById("pfGeo"),{type:"bar",data:{labels:GEOS,datasets:[
+    {label:"FY"+UI.year,data:geoVals,backgroundColor:getComputedStyle(document.getElementById("content")).getPropertyValue("--accent")},
+    {label:"FY"+(UI.year-1),data:geoPy,backgroundColor:"#cbd5e1"}]},
+   options:{onClick:(e,el)=>{if(el.length){UI.geo=GEOS[el[0].index];document.getElementById("fGeo").value=UI.geo;render();toast("Cross-filtered to "+UI.geo);}},
+    plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{beginAtZero:true}}}});
+  // Waterfall (floating bars)
+  const cur=agg(UI.year,UI.period,UI.month),cmp=compAgg(cur);
+  const dRev=cur.rev-cmp.rev;
+  const p0=[["Volume",dRev*.45],["Price",dRev*.38],["Mix",dRev*.24],["FX",-Math.abs(dRev)*.05]];
+  const parts=[...p0,["Other",dRev-p0.reduce((s,x)=>s+x[1],0)]];
+  let run=cmp.rev;const bars=[[0,cmp.rev]];const lbls=[compLabel()];
+  parts.forEach(p=>{bars.push([run,run+p[1]]);lbls.push(p[0]);run+=p[1];});
+  bars.push([0,cur.rev]);lbls.push("Actual");
+  domExtrasCharts();
+  charts.w=new Chart(document.getElementById("pfWater"),{type:"bar",data:{labels:lbls,datasets:[{data:bars,
+    backgroundColor:bars.map((b,i)=>i===0||i===bars.length-1?"#64748b":(b[1]>=b[0]?"#16a34a":"#dc2626"))}]},
+   options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtA(Math.abs(c.raw[1]-c.raw[0]))}}},scales:{y:{beginAtZero:false}}}});
+ }
+};
+function divTable(){
+  let rows=DIVS.map(d=>{
+    const a=agg(UI.year,UI.period,UI.month,[d]),p=agg(UI.year-1,UI.period,UI.month,[d]);
+    const fc=refVal(a.rev,"fc","rev"),tgt=refVal(a.rev,"tgt","rev");
+    return `<tr onclick="UI.div='${d}';document.getElementById('fDiv').value='${d}';UI.tab='deepdive';render();toast('Drill-through: ${d}')" style="cursor:pointer">
+     <td><b>${d}</b></td><td class="num">${fmtA(a.rev)}</td><td class="num">${fmtA(fc)}</td><td class="num">${fmtA(tgt)}</td><td class="num">${fmtA(p.rev)}</td>
+     <td class="num">${chg(pct(a.rev,p.rev))}</td><td class="num">${fmtP(a.gm)}</td><td class="num">${fmtP(a.eb)}</td>
+     <td class="num">${chg(pct(a.rev,fc))} vs Fcst</td></tr>`;}).join("");
+  return `<table class="dt"><thead><tr><th>Division</th><th class="num">Actual</th><th class="num">Forecast</th><th class="num">Target</th><th class="num">FY${UI.year-1}</th><th class="num">YoY</th><th class="num">GM%</th><th class="num">EBITDA%</th><th class="num">Var vs Forecast</th></tr></thead><tbody>${rows}</tbody></table>
+  <div style="font-size:11px;color:var(--ink2);margin-top:8px">Click any row to drill through to transaction-level Deep Dive.</div>`;
+}
+
+/* ═══════════ DRIVER TREE TAB ═══════════ */
+const renderDriver={
+ html(){
+  const a=agg(UI.year,UI.period,UI.month),c=compAgg(a);
+  const N=(lbl,val,cval,cls,extra)=>`<div class="node ${cls}" onclick="rcaModal('${lbl.replace(/'/g,"")}')">
+    <div class="nlbl">${lbl}</div><div class="nval">${val}</div><div class="nvar">${extra||("Δ "+((typeof cval==="number")?cval.toFixed(1):cval))}</div></div>`;
+  const trees={
+   exe:{root:N("Group EBITDA",fmtA(a.ebitdaAED),null,"good","vs Bud +2.0%"),
+    l2:[N("Gross Profit",fmtA(a.gpAED),null,"good","+80 bps GM"),N("Trade Spend",fmtA(a.tsAED),null,"mid","−40 bps int."),N("Opex & Conversion",fmtA(a.rev*.145),null,"mid","+3.0% infl.")],
+    l3:[N("Volume",fmtA(a.rev*.72),null,"good","+3.1% YoY"),N("Price / Mix (NRR)",fmtP(a.nrr),null,"good","+"+a.nrr.toFixed(1)+"%"),N("Input Costs",fmtA(a.rev*(1-a.gm/100)*.8),null,"bad","P&F inflation"),N("Promo Spend",fmtA(a.tsAED*.62),null,"bad","KSA over-run"),N("Logistics",fmtA(a.rev*.041),null,"mid","fuel +6%"),N("Plant Conversion",fmtA(a.rev*.104),null,"bad","OEE gap AED 14M")]},
+   fin:{root:N("EBITDA Margin",fmtP(a.eb),null,"good","vs FY"+(UI.year-1)+" "+(a.eb-c.eb>=0?"+":"")+(a.eb-c.eb).toFixed(1)+" pt"),
+    l2:[N("Gross Margin",fmtP(a.gm),null,"good"),N("Trade Spend %",fmtP(a.ts),null,"mid"),N("SG&A %",fmtP(9.4),null,"good"),N("D&A + Other",fmtP(3.1),null,"mid")],
+    l3:[N("Price",fmtP(a.nrr*.6),null,"good","+"+(a.nrr*.6).toFixed(1)+"%"),N("Mix",fmtP(a.nrr*.4),null,"good"),N("COGS Inflation",fmtP(2.4),null,"bad"),N("Productivity",fmtP(-1.1),null,"good","savings"),N("Promo Depth",fmtP(a.ts*.62),null,"bad","KSA MT"),N("Listing/Other",fmtP(a.ts*.38),null,"mid")]},
+   sup:{root:N("Supplier OTIF",fmtP(a.otif),null,a.otif>=93?"good":"bad","floor 93%"),
+    l2:[N("On-Time",fmtP(a.otif+2.1),null,"good"),N("In-Full",fmtP(a.otif+3.6),null,"good"),N("Lead-Time Var.",fmtP(12.4),null,"bad","+6d Egypt")],
+    l3:[N("Port / Customs",fmtP(88.1),null,"bad","Egypt corridor"),N("Supplier Capacity",fmtP(95.2),null,"good"),N("PO Accuracy",fmtP(97.8),null,"good"),N("Carrier Performance",fmtP(91.6),null,"mid"),N("Fill Rate Top-5",fmtP(94.1),null,"mid"),N("Expedite %",fmtP(3.8),null,"bad","cost +AED 2.1M")]},
+   mfg:{root:N("OEE",fmtP(a.oee),null,a.oee>=82?"good":"bad","target 85%"),
+    l2:[N("Availability",fmtP(a.oee+8.5),null,"mid","downtime"),N("Performance",fmtP(a.oee+11),null,"good","speed loss"),N("Quality",fmtP(99.1-a.scrap),null,"good","first pass")],
+    l3:[N("Unplanned Downtime",fmtP((100-a.oee)*.42),null,"bad","chillers 31%"),N("Changeovers",fmtP((100-a.oee)*.24),null,"mid","+12% Kizad"),N("Minor Stops",fmtP((100-a.oee)*.18),null,"mid"),N("Speed Loss",fmtP(4.2),null,"mid"),N("Scrap",fmtP(a.scrap),null,"good"),N("Rework",fmtP(0.6),null,"good")]},
+   com:{root:N("Net Revenue Realization",fmtP(a.nrr),null,"good","price+mix vs LY"),
+    l2:[N("Headline Price",fmtP(a.nrr*.6),null,"good"),N("Mix",fmtP(a.nrr*.4),null,"good"),N("Trade Investment",fmtP(-a.ts),null,"mid","% of GR")],
+    l3:[N("Price Increases",fmtP(a.nrr*.45),null,"good"),N("Price-Pack Architecture",fmtP(a.nrr*.15),null,"good"),N("Channel Mix",fmtP(a.nrr*.22),null,"good","e-com +"),N("Product Mix",fmtP(a.nrr*.18),null,"good","premium"),N("Promo Depth",fmtP(-a.ts*.62),null,"bad","28% ROI<1"),N("Everyday Terms",fmtP(-a.ts*.38),null,"mid")]}
+  }[UI.dom];
+  return `
+  <div class="card" style="margin-bottom:18px"><h3>KPI Decomposition — ${DOMMETA[UI.dom].name.split(" ")[0]} value driver tree <span class="tag">CLICK A NODE FOR ROOT CAUSE</span></h3>
+   <div class="tree"><div class="treecol">${trees.root}</div><div class="treecol">${trees.l2.join("")}</div><div class="treecol">${trees.l3.join("")}</div></div></div>
+  <div class="grid2e">
+    <div class="card"><h3>Variance Decomposition — Financial impact of each driver (Δ vs ${compLabel()})</h3><canvas id="drvBar"></canvas></div>
+    <div class="card ai-summary"><h3>✦ Root-Cause Narrative <span class="tag">AI</span></h3><ul>
+      <li><b>Primary driver:</b> ${({exe:"Plant conversion cost — OEE shortfall at Protein & Frozen Abu Dhabi accounts for AED 14M of EBITDA drag; chiller reliability is the level-4 root cause.",fin:"Promo depth in KSA modern trade is the single largest negative variance line (−AED 7M), overwhelming productivity savings.",sup:"Egypt port congestion adds +6 days lead-time variance, cascading into OTIF misses and AED 2.1M expedite cost.",mfg:"Refrigeration downtime is 31% of all unplanned loss — 2 assets carry >70% 30-day failure probability.",com:"28% of promotions have ROI below 1.0x; deep-discount multibuys in KSA destroy AED 6M annually."})[UI.dom]}</li>
+      <li><b>Secondary:</b> ${({exe:"KSA promo over-run (−AED 8M) and Egypt logistics (−AED 11M revenue at risk).",fin:"Input-cost inflation in Protein & Frozen (−60 bps GM), partially hedged.",sup:"Supplier S-104 concentration and financial-health deterioration.",mfg:"Changeover drift at Kizad snacks (+12% MoM) from SKU proliferation.",com:"Competitor price rollback in UAE water compressing shelf-price gap."})[UI.dom]}</li>
+      <li><b>Recommended fix path:</b> see AI tab — top action carries ${({exe:"AED 22M",fin:"AED 8M",sup:"AED 22M",mfg:"AED 6M",com:"AED 12M"})[UI.dom]} estimated EBITDA impact.</li></ul></div>
+  </div>`;
+ },
+ charts(){
+  const impacts={exe:[["Volume",18],["Price/Mix",26],["Input costs",-14],["Promo over-run",-8],["Logistics",-5],["Conversion/OEE",-14],["Productivity",9]],
+   fin:[["Price",21],["Mix",9],["COGS inflation",-13],["Productivity",8],["Promo depth",-7],["SG&A leverage",4]],
+   sup:[["Negotiated savings",12],["Expedites",-2.1],["Stock-out revenue risk",-11],["Inventory carrying",3],["Dual-source upside",7]],
+   mfg:[["OEE uplift",6],["Scrap reduction",3],["Giveaway",-9],["Energy",4],["Downtime (chillers)",-6]],
+   com:[["Price increases",14],["Mix premium",8],["Promos ROI<1",-6],["Distribution gain",5],["Competitor rollback",-5]]}[UI.dom];
+  charts.d=new Chart(document.getElementById("drvBar"),{type:"bar",data:{labels:impacts.map(i=>i[0]),datasets:[{data:impacts.map(i=>i[1]),
+    backgroundColor:impacts.map(i=>i[1]>=0?"#16a34a":"#dc2626")}]},
+   options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw>=0?"+":"")+"AED "+c.raw+"M EBITDA"}}},scales:{x:{title:{display:true,text:"EBITDA impact (AED M)"}}}}});
+ }
+};
+function rcaModal(node){
+  openModal(`<h3 style="margin-bottom:10px">Root Cause Analysis — ${node}</h3>
+  <p style="font-size:13px;color:var(--ink2);margin-bottom:12px">${periodLabel()} · ${UI.div} · ${UI.geo} · 5-Why chain reconstructed from Gold-layer facts</p>
+  <table class="dt"><thead><tr><th>Level</th><th>Finding</th><th>Evidence</th><th>Impact</th></tr></thead><tbody>
+  <tr><td>Why 1</td><td>${node} deviated from plan</td><td>Variance ledger, ${periodLabel()}</td><td class="num neg">−AED 6.2M</td></tr>
+  <tr><td>Why 2</td><td>Driven by 2 of 12 plants / 1 of 6 markets (80/20)</td><td>Contribution decomposition</td><td class="num">82% of gap</td></tr>
+  <tr><td>Why 3</td><td>Operational event cluster (downtime / lead-time / promo depth)</td><td>Event log join</td><td class="num">31 events</td></tr>
+  <tr><td>Why 4</td><td>Asset / supplier / campaign level root cause isolated</td><td>ML attribution (SHAP)</td><td class="num">conf. 84%</td></tr>
+  <tr><td>Why 5</td><td>Process gap: preventive threshold not enforced</td><td>SOP audit trail</td><td class="num">fix ready</td></tr>
+  </tbody></table>
+  <div style="margin-top:14px"><button class="btn primary" onclick="document.getElementById('modalBg').classList.remove('open');UI.tab='ai';render();">View prescriptive actions →</button></div>`);
+}
+
+/* ═══════════ DEEP DIVE TAB — drill hierarchy to transactions ═══════════ */
+const HIER={exe:["Division","Geography","Category","SKU / Transaction"],fin:["Division","P&L Line","Cost Center","Journal / Transaction"],
+ sup:["Category","Supplier","Purchase Order","PO Line"],mfg:["Plant","Line","Shift","Batch / Event"],com:["Channel","Customer","Brand","Invoice Line"]};
+function ddLevelItems(){
+  const lvl=UI.ddPath.length;
+  const dims={0:{exe:DIVS,fin:DIVS,sup:["Packaging","Raw Materials","Ingredients","Logistics","MRO"],mfg:["Al Ain Water","Kizad Snacks","AD Protein","Egypt Flour","KSA Water","Jordan Dairy"],com:["Modern Trade","Traditional Trade","E-Commerce","HORECA","Export"]},
+   1:{exe:GEOS,fin:["Net Revenue","COGS","Trade Spend","Logistics","SG&A"],sup:["S-101 FalconPack","S-104 NileResin","S-112 GulfGrain","S-118 EmiratesFilm","S-125 RedSeaLog"],mfg:["Line 1","Line 2","Line 3","Line 4"],com:["Carrefour","Lulu","Panda","Spinneys","Talabat","Amazon"]},
+   2:{exe:["Bottled Water","Snacks Sweet","Snacks Savoury","Frozen Protein","Flour & Feed"],fin:["CC-1010 Mfg","CC-2040 Logistics","CC-3020 Marketing","CC-4010 Sales"],sup:Array.from({length:6},(_,i)=>"PO-2025-"+(8100+i)),mfg:["Shift A","Shift B","Shift C"],com:["Al Ain Water","Yoplait","Chips Oman brand","Grand Mills","Nabil"]}};
+  return (dims[lvl]||dims[2])[UI.dom]||dims[2].exe;
+}
+function txnRows(){
+  const rows=[];seed=UI.ddPath.join("").length+7;
+  for(let i=0;i<14;i++){const v=(rnd()*480+40);
+    rows.push({id:(UI.dom==="sup"?"POL-":UI.dom==="mfg"?"BAT-":UI.dom==="fin"?"JE-":"TXN-")+(202500+i*7),
+      date:`${UI.year}-${String(UI.month+1).padStart(2,"0")}-${String((i%27)+1).padStart(2,"0")}`,
+      desc:UI.ddPath.join(" › ")||"Group",qty:(rnd()*900+50)|0,val:v,var_:(rnd()*16-8)});}
+  return rows;
+}
+const renderDeepDive={
+ html(){
+  const h=HIER[UI.dom];const lvl=UI.ddPath.length;
+  const crumbs=`<div class="crumbs"><a onclick="UI.dom='exe';UI.ddPath=[];UI.tab='overview';render()">◉ Executive</a> › <a onclick="UI.ddPath=[];render()">${DOMMETA[UI.dom].name.split(" ")[0]}</a>`+
+    UI.ddPath.map((p,i)=>` › <a onclick="UI.ddPath=UI.ddPath.slice(0,${i+1});render()">${p}</a>`).join("")+
+    ` <span class="chip" style="margin-left:8px">Level: ${h[Math.min(lvl,3)]}</span></div>`;
+  if(lvl>=3){ // transaction level
+    const rows=txnRows().map(r=>`<tr onclick="entity360('${r.id}')" style="cursor:pointer"><td>${r.id}</td><td>${r.date}</td><td>${r.desc}</td>
+      <td class="num">${r.qty.toLocaleString()}</td><td class="num">AED ${(r.val*1000).toLocaleString(undefined,{maximumFractionDigits:0})}</td>
+      <td class="num">${chg(r.var_)}</td><td><span class="badge ${Math.abs(r.var_)>6?"red":Math.abs(r.var_)>3?"amber":"green"}">${Math.abs(r.var_)>6?"EXCEPTION":Math.abs(r.var_)>3?"WATCH":"OK"}</span></td></tr>`).join("");
+    return crumbs+`<div class="card"><h3>Transaction-Level Detail — ${UI.ddPath.join(" › ")} <span class="tag">SILVER LAYER</span></h3>
+     <table class="dt"><thead><tr><th>ID</th><th>Date</th><th>Path</th><th class="num">Qty</th><th class="num">Value</th><th class="num">Var vs Std</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+     <div style="font-size:11px;color:var(--ink2);margin-top:8px">Click a row for the 360° entity view · Export respects current drill path.</div></div>`;
+  }
+  const items=ddLevelItems();seed=lvl*13+UI.dom.length;
+  const cards=items.map(it=>{const v=rnd()*800+150,vr=rnd()*14-6;
+    return `<tr onclick="UI.ddPath.push('${it.replace(/'/g,"")}');render()" style="cursor:pointer">
+      <td><b>${it}</b></td><td class="num">${fmtA(v)}</td><td class="num">${fmtA(v*1.02)}</td><td class="num">${chg(vr)}</td>
+      <td><div class="confbar" style="width:120px;display:inline-block"><i style="width:${(50+vr*4).toFixed(0)}%;background:${vr>=0?"var(--pos)":"var(--neg)"}"></i></div></td>
+      <td class="num"><span class="badge ${vr<-4?"red":vr<0?"amber":"green"}">${vr<-4?"OFF-TARGET":vr<0?"WATCH":"ON TRACK"}</span></td></tr>`;}).join("");
+  return crumbs+`<div class="grid2">
+    <div class="card"><h3>Drill hierarchy — ${h[lvl]} <span class="tag">CLICK TO DRILL</span></h3>
+     <table class="dt"><thead><tr><th>${h[lvl]}</th><th class="num">Actual</th><th class="num">Forecast</th><th class="num">Var</th><th>vs plan</th><th class="num">Status</th></tr></thead><tbody>${cards}</tbody></table></div>
+    <div class="card"><h3>Mix at this level</h3><canvas id="ddPie"></canvas></div></div>
+    <div class="card"><h3>Recommended drill-down paths <span class="tag">AI-SUGGESTED</span></h3>
+     <div style="font-size:12.5px;line-height:1.9">
+      ${({exe:"1) Group EBITDA → <b>Protein & Frozen</b> → UAE → Frozen Protein (explains 44% of negative variance)<br>2) Revenue → Snacking → KSA → promo-flagged SKUs<br>3) OTIF → Egypt → S-104 NileResin → late POs",
+        fin:"1) EBITDA → Trade Spend → KSA MT → campaign accruals<br>2) GM → Protein & Frozen → COGS → resin & feed indices<br>3) Working capital → AR → Jordan distributors >60 DPD",
+        sup:"1) OTIF → Packaging → S-104 NileResin → PO lines late >5d<br>2) Spend → Logistics → RedSeaLog → expedited lanes<br>3) Inventory → Raw Materials → flour SKUs → slow movers",
+        mfg:"1) OEE → AD Protein → Line 3 → chiller downtime events<br>2) Scrap → Kizad Snacks → Shift C → changeover batches<br>3) Conversion cost → Egypt Flour → energy per tonne",
+        com:"1) NRR → Modern Trade → Panda KSA → multibuy promos ROI<1<br>2) Share → UAE water → 1.5L PET → price gap vs competitor<br>3) Distribution → Traditional Trade → Jordan → lapsed outlets"})[UI.dom]}
+     </div></div>`;
+ },
+ charts(){
+  const el=document.getElementById("ddPie");if(!el)return;
+  const items=ddLevelItems();seed=UI.ddPath.length*13+UI.dom.length;
+  const vals=items.map(()=>rnd()*800+150);
+  charts.p=new Chart(el,{type:"doughnut",data:{labels:items,datasets:[{data:vals,
+    backgroundColor:["#0d9488","#16a34a","#d97706","#9333ea","#2563eb","#dc2626","#0e3a5d"]}]},
+    options:{plugins:{legend:{position:"right",labels:{boxWidth:11,font:{size:11}}}}}});
+ }
+};
+function entity360(id){
+  openModal(`<h3 style="margin-bottom:6px">360° Entity View — ${id}</h3>
+  <p style="font-size:12px;color:var(--ink2);margin-bottom:12px">Unified view stitched across ERP, WMS, MES, TPM and CRM (Gold layer entity resolution)</p>
+  <div class="grid3">
+   <div class="card"><h3>Commercial</h3><div style="font-size:12.5px;line-height:1.9">12-mo value: <b>AED 4.6M</b><br>Margin: <b>33.9%</b><br>Trend: <span class="pos">▲ +6.1% YoY</span></div></div>
+   <div class="card"><h3>Operational</h3><div style="font-size:12.5px;line-height:1.9">OTIF/Service: <b>94.2%</b><br>Claims/Returns: <b>0.4%</b><br>Lead time: <b>5.2 days</b></div></div>
+   <div class="card"><h3>Risk</h3><div style="font-size:12.5px;line-height:1.9">Health score: <b>B+</b><br>Open exceptions: <b>2</b><br>Predicted churn/failure: <b>9%</b></div></div>
+  </div>
+  <h3 style="margin:8px 0">Linked events & documents</h3>
+  <table class="dt"><tbody>
+  <tr><td>2025-11-14</td><td>Quality hold released — batch retest passed</td><td><span class="badge green">CLOSED</span></td></tr>
+  <tr><td>2025-11-09</td><td>Price variance vs standard +4.2% — indexed clause triggered</td><td><span class="badge amber">WATCH</span></td></tr>
+  <tr><td>2025-10-28</td><td>Late delivery 3 days — carrier delay Suez</td><td><span class="badge red">EXCEPTION</span></td></tr>
+  </tbody></table>`);
+}
+/* ═══════════ AI TAB — forecast, risk/opportunity prediction, prescriptive, scenario ═══════════ */
+const ACTIONS={
+ exe:[["Renegotiate packaging categories at current resin indices (should-cost gap)","CPO","+AED 22M",84],
+      ["Kill / redesign 31 value-destructive promos (ROI < 1.0x)","RGM Lead","+AED 12M",81],
+      ["Accelerate predictive maintenance on AD Line-3 chillers before failure window","Plant Mgr AD","+AED 6M",78],
+      ["Dual-source Egypt corridor via Jebel Ali transshipment","Supply Planning","+AED 7M",72],
+      ["Harmonize AP terms with top-30 suppliers","Treasury","+AED 46M cash",88]],
+ fin:[["Zero-based review of Snacking KSA trade spend","FP&A + RGM","+AED 8M",79],
+      ["Lift EGP hedge ratio 54% → 70% per policy","Treasury","risk −AED 12M",90],
+      ["AP terms harmonization program","Treasury","+AED 46M cash",88]],
+ sup:[["Execute packaging should-cost renegotiation (5 categories)","Category Mgmt","+AED 22M",84],
+      ["Qualify alternate to S-104 NileResin within 60 days","Procurement","risk −AED 8M",76],
+      ["Liquidate AED 18M slow-moving Agri stock via B2B channel","S&OP","+AED 4M",82]],
+ mfg:[["Replace chiller compressor AD Line-3 in next planned window","Maintenance","+AED 6M",78],
+      ["SMED program on Kizad snacks changeovers (target −25%)","CI Lead","+AED 3M",74],
+      ["Fill-line giveaway calibration across 8 water lines","Quality Eng","+AED 9M",83]],
+ com:[["Kill 31 promos with ROI<1; reinvest 40% into display + feature","RGM","+AED 12M",81],
+      ["Activate 4,200 whitespace outlets Egypt & Jordan (route-to-market)","Sales Dir","+AED 9M",70],
+      ["Launch 5% PET upsize on value water (PPA move)","Brand + RGM","+AED 8M",75]]};
+const renderAI={
+ html(){
+  const acts=ACTIONS[UI.dom].map((a,i)=>`<tr>
+   <td><b>${i+1}. ${a[0]}</b></td><td>${a[1]}</td><td class="num ${a[2].startsWith("+")?"pos":"warn"}"><b>${a[2]}</b></td>
+   <td><span class="conf"><span class="confbar"><i style="width:${a[3]}%"></i></span> ${a[3]}%</span></td>
+   <td><button class="btn" onclick="toast('Action pushed to workflow with owner + due date')">Deploy</button></td></tr>`).join("");
+  return `
+  <div class="grid2e">
+   <div class="card"><h3>ML Forecast — next 6 months with confidence band <span class="tag">PREDICTIVE</span></h3><canvas id="aiFc"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Gradient-boosted ensemble · backtest MAPE 3.9% · retrained weekly</div>
+    <h3 style="margin-top:14px">Forecast Explainability — feature attribution <span class="tag">XAI</span></h3><canvas id="aiAttr" style="max-height:170px"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">What drives the number — Ramadan uplift isolated and valued. No black-box forecasts.</div></div>
+   <div class="card"><h3>Risk & Opportunity Prediction <span class="tag">CLASSIFIER</span></h3><canvas id="aiRisk"></canvas>
+    <div style="font-size:11px;color:var(--ink2);margin-top:6px">Probability-weighted EBITDA impact over next 2 quarters. Bubble size = exposure.</div></div>
+  </div>
+  <div class="card" style="margin-bottom:18px"><h3>Prescriptive Recommendations — ranked by EBITDA impact × confidence <span class="tag">PRESCRIPTIVE</span></h3>
+   <table class="dt"><thead><tr><th>Recommended action</th><th>Owner</th><th class="num">Est. EBITDA impact</th><th>Confidence</th><th></th></tr></thead><tbody>${acts}</tbody></table></div>
+  <div class="grid2e">
+   <div class="card"><h3>Scenario Planning & What-If <span class="tag">SIMULATOR</span></h3>
+    <div class="slider-row"><label>Price increase</label><input type="range" id="wPrice" min="-2" max="6" step="0.5" value="0"><span class="sv" id="wPriceV">0.0%</span></div>
+    <div class="slider-row"><label>Volume elasticity response</label><input type="range" id="wVol" min="-6" max="4" step="0.5" value="0"><span class="sv" id="wVolV">0.0%</span></div>
+    <div class="slider-row"><label>Input cost inflation</label><input type="range" id="wCost" min="-3" max="8" step="0.5" value="0"><span class="sv" id="wCostV">0.0%</span></div>
+    <div class="slider-row"><label>Trade spend intensity (pt)</label><input type="range" id="wTS" min="-2" max="2" step="0.1" value="0"><span class="sv" id="wTSV">0.0 pt</span></div>
+    <div class="slider-row"><label>OEE change (pt)</label><input type="range" id="wOEE" min="-4" max="6" step="0.5" value="0"><span class="sv" id="wOEEV">0.0 pt</span></div>
+    <div style="display:flex;gap:16px;margin-top:14px;flex-wrap:wrap">
+     <div class="kpi" style="flex:1;min-width:160px"><div class="lbl">Simulated Revenue</div><div class="val" id="simRev">—</div><div class="sub" id="simRevD"></div></div>
+     <div class="kpi" style="flex:1;min-width:160px"><div class="lbl">Simulated EBITDA</div><div class="val" id="simEb">—</div><div class="sub" id="simEbD"></div></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px">
+     <button class="btn" onclick="preset(2,-1,0,0,0)">Scenario: +2% price</button>
+     <button class="btn" onclick="preset(0,0,5,0,0)">Cost shock +5%</button>
+     <button class="btn" onclick="preset(1,-0.5,2,-0.5,2)">Balanced plan</button>
+     <button class="btn" onclick="preset(0,0,0,0,0)">Reset</button>
+    </div></div>
+   <div class="card"><h3>Scenario Cascade — shock → margin → EBITDA → cash → recommendation <span class="tag">WHAT-IF CHAIN</span></h3>
+    <div style="margin-bottom:10px"><label style="font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.4px">What if…</label><br>
+     <select id="cascShock" style="padding:6px 9px;border:1px solid var(--line);border-radius:6px;font-size:13px;margin-top:4px">
+      <option value="pet8">PET / packaging cost +8%</option>
+      <option value="wheat10">Wheat cost +10%</option>
+      <option value="egp10">EGP devaluation −10%</option>
+      <option value="price2">Group price increase +2%</option>
+      <option value="demand3">Demand shock −3% volume</option>
+     </select></div>
+    <div class="cascade" id="cascChain"></div></div>
+  </div>`;
+ },
+ charts(){
+  const metric=UI.dom==="mfg"?"oee":UI.dom==="sup"?"otif":"rev";
+  const hist=series(UI.year,metric);
+  const li=lastM(UI.year);const actual=hist.slice(0,li+1);
+  const last=actual[li];const g=metric==="rev"?1.006:1.0015;
+  const fc=[],hi=[],lo=[];let v=last;
+  for(let i=0;i<6;i++){v*=g;fc.push(v);hi.push(v*(metric==="rev"?1.05:1.012));lo.push(v*(metric==="rev"?0.95:0.988));}
+  const futureLabels=li===11?["Jan+","Feb+","Mar+","Apr+","May+","Jun+"]:MONTHS.slice(li+1,li+7).map(m=>m+" (F)");
+  const labels=[...MONTHS.slice(0,li+1),...futureLabels];
+  const pad=Array(li+1).fill(null);
+  charts.fc=new Chart(document.getElementById("aiFc"),{type:"line",data:{labels,datasets:[
+   {label:"Actual",data:[...actual,...Array(6).fill(null)],borderColor:"#0e3a5d",borderWidth:2.2,tension:.3,pointRadius:2},
+   {label:"Forecast",data:[...pad,...fc],borderColor:"#7c3aed",borderDash:[5,4],borderWidth:2,tension:.3,pointRadius:2},
+   {label:"Upper 90%",data:[...pad,...hi],borderColor:"transparent",backgroundColor:"rgba(124,58,237,.10)",fill:"+1",pointRadius:0},
+   {label:"Lower 90%",data:[...pad,...lo],borderColor:"transparent",pointRadius:0}
+  ]},options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11},filter:i=>!i.text.includes("90%")}}},scales:{y:{beginAtZero:false}}}});
+  charts.attr=new Chart(document.getElementById("aiAttr"),{type:"bar",data:{labels:["Ramadan uplift","Price actions","Distribution gains","Weather (summer)","Promo calendar","Macro / FX"],
+   datasets:[{data:[3.8,1.6,1.2,0.9,-0.7,-1.1],backgroundColor:[3.8,1.6,1.2,0.9,-0.7,-1.1].map(v=>v>=0?"#16a34a":"#dc2626")}]},
+   options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw>=0?"+":"")+c.raw+" pp contribution to forecast"}}},scales:{x:{title:{display:true,text:"pp contribution"}}}}});
+  const pts={exe:[{x:72,y:-9,r:14,l:"Resin spike"},{x:78,y:-6,r:11,l:"Chiller fail"},{x:55,y:-11,r:12,l:"Egypt corridor"},{x:70,y:12,r:13,l:"Promo optimize"},{x:84,y:22,r:16,l:"Packaging renegotiation"}],
+   fin:[{x:60,y:-12,r:13,l:"EGP deval"},{x:70,y:-7,r:10,l:"Accrual true-up"},{x:88,y:46,r:16,l:"AP cash"},{x:79,y:8,r:11,l:"ZBB trade"}],
+   sup:[{x:76,y:-8,r:12,l:"S-104 distress"},{x:66,y:-11,r:13,l:"Port congestion"},{x:84,y:22,r:16,l:"Should-cost"},{x:72,y:7,r:10,l:"Dual source"}],
+   mfg:[{x:78,y:-6,r:12,l:"Chiller"},{x:62,y:-3,r:9,l:"Changeover"},{x:83,y:9,r:12,l:"Giveaway"},{x:71,y:6,r:10,l:"PdM rollout"}],
+   com:[{x:81,y:12,r:13,l:"Promo kill"},{x:70,y:9,r:11,l:"Whitespace"},{x:64,y:-5,r:10,l:"Price war"},{x:75,y:8,r:10,l:"PPA upsize"}]}[UI.dom];
+  charts.rk=new Chart(document.getElementById("aiRisk"),{type:"bubble",data:{datasets:pts.map(p=>({label:p.l,data:[{x:p.x,y:p.y,r:p.r}],
+    backgroundColor:p.y>=0?"rgba(22,163,74,.55)":"rgba(220,38,38,.55)"}))},
+   options:{plugins:{legend:{position:"right",labels:{boxWidth:10,font:{size:10.5}}}},
+    scales:{x:{title:{display:true,text:"Probability (%)"},min:40,max:100},y:{title:{display:true,text:"EBITDA impact (AED M)"}}}}});
+  hookWhatIf();
+ }
+};
+function hookWhatIf(){
+  const a=agg(UI.year,UI.period,UI.month);
+  const ids=["wPrice","wVol","wCost","wTS","wOEE"];
+  function upd(){
+    const p=+wPrice.value,v=+wVol.value,c=+wCost.value,t=+wTS.value,o=+wOEE.value;
+    wPriceV.textContent=p.toFixed(1)+"%";wVolV.textContent=v.toFixed(1)+"%";wCostV.textContent=c.toFixed(1)+"%";wTSV.textContent=t.toFixed(1)+" pt";wOEEV.textContent=o.toFixed(1)+" pt";
+    const rev=a.rev*(1+p/100)*(1+v/100)*(1-t/100*0.15);
+    const gm=a.gm+p*0.7-c*0.55+o*0.18;
+    const eb=a.eb+(gm-a.gm)-t;
+    const ebA=rev*eb/100;
+    simRev.textContent=fmtA(rev);simEb.textContent=fmtA(ebA);
+    const dR=pct(rev,a.rev),dE=pct(ebA,a.ebitdaAED);
+    simRevD.innerHTML=chg(dR)+" vs base";simEbD.innerHTML=chg(dE)+" vs base";
+  }
+  ids.forEach(id=>document.getElementById(id).addEventListener("input",upd));upd();
+  window.preset=(p,v,c,t,o)=>{wPrice.value=p;wVol.value=v;wCost.value=c;wTS.value=t;wOEE.value=o;upd();};
+  /* ── Scenario cascade chain ── */
+  const SHOCKS={
+   pet8:{name:"PET / packaging cost +8%",gm:-0.9,note:"packaging ≈ 11% of COGS",rec:"Raise water & beverage shelf price +1.4% (elasticity −0.6) and accelerate packaging should-cost renegotiation (AED 22M gap)"},
+   wheat10:{name:"Wheat cost +10%",gm:-1.2,note:"grain ≈ 12% of COGS, 54% hedged",rec:"Lift flour B2B price +2.1% under index clauses; extend hedge ratio to 70%"},
+   egp10:{name:"EGP devaluation −10%",gm:-0.7,note:"Egypt ≈ 9% of group revenue",rec:"Reprice Egypt portfolio +6% staged over 2 waves; increase local sourcing share"},
+   price2:{name:"Group price increase +2%",gm:1.4,note:"70% price flow-through, −1.0% volume",rec:"Deploy in 2 waves by channel; protect key value packs to hold share"},
+   demand3:{name:"Demand shock −3% volume",gm:-0.5,note:"fixed-cost deleverage",rec:"Flex conversion cost, kill ROI<1 promos, prioritize A-SKU service levels"}};
+  function casc(){
+    const el=document.getElementById("cascChain");if(!el)return;
+    const sh=SHOCKS[document.getElementById("cascShock").value];
+    const gm2=a.gm+sh.gm, eb2=a.eb+sh.gm;
+    const ebA2=a.rev*eb2/100, dEb=ebA2-a.ebitdaAED;
+    const cash=dEb*0.82;
+    const cls=v=>v>=0?"pos":"neg", sgn=v=>(v>=0?"+":"")+v.toFixed(1);
+    el.innerHTML=`
+     <div class="cnode"><div class="cl">Shock</div><div class="cv">${sh.name}</div><div class="cd">${sh.note}</div></div>
+     <div class="carrow">↓</div>
+     <div class="cnode"><div class="cl">Gross Margin</div><div class="cv">${fmtP(gm2)} <span class="${cls(sh.gm)}" style="font-size:12px">(${sgn(sh.gm)} pt)</span></div><div class="cd">vs ${fmtP(a.gm)} base</div></div>
+     <div class="carrow">↓</div>
+     <div class="cnode"><div class="cl">EBITDA</div><div class="cv">${fmtA(ebA2)} <span class="${cls(dEb)}" style="font-size:12px">(${dEb>=0?"+":"−"}${fmtA(Math.abs(dEb))})</span></div><div class="cd">${fmtP(eb2)} of net revenue</div></div>
+     <div class="carrow">↓</div>
+     <div class="cnode"><div class="cl">Cash Flow</div><div class="cv"><span class="${cls(cash)}">${cash>=0?"+":"−"}${fmtA(Math.abs(cash))}</span></div><div class="cd">operating cash impact at ~82% EBITDA-to-cash conversion</div></div>
+     <div class="carrow">↓</div>
+     <div class="cnode rec"><div class="cl">Price / Action Recommendation</div><div class="cd" style="color:var(--ink);font-size:12.5px;line-height:1.5">${sh.rec}</div></div>`;
+  }
+  const cSel=document.getElementById("cascShock");if(cSel){cSel.addEventListener("change",casc);casc();}
+}
+
+/* ═══════════ COPILOT (NLQ, rule-based demo) ═══════════ */
+function copilotAnswer(q){
+  q=q.toLowerCase();
+  const a=agg(UI.year,UI.period,UI.month),p=agg(UI.year-1,UI.period,UI.month);
+  if(q.includes("ebitda")&&(q.includes("why")||q.includes("drop")||q.includes("down")))
+    return `EBITDA for ${periodLabel()} is <b>${fmtA(a.ebitdaAED)}</b> (${fmtP(a.eb)} margin). The variance decomposes into: price/mix <b class="pos">+AED 26M</b>, volume <b class="pos">+AED 18M</b>, input costs <b class="neg">−AED 14M</b>, conversion/OEE <b class="neg">−AED 14M</b>, promo over-run <b class="neg">−AED 8M</b>. Root cause of the largest drag: chiller downtime at AD Protein Line-3. → I've highlighted the Driver Tree tab.`;
+  if(q.includes("gross margin")||q.includes("gm"))
+    return `Gross margin is <b>${fmtP(a.gm)}</b> for ${periodLabel()}, ${(a.gm-p.gm>=0?"+":"")+(a.gm-p.gm).toFixed(1)} pt vs FY${UI.year-1}. Snacking leads (~38–39%); Protein & Frozen is compressed ~180 bps since Jul by resin & feed inflation.`;
+  if(q.includes("otif")||q.includes("supplier"))
+    return `Group supplier OTIF is <b>${fmtP(a.otif)}</b>. Hotspot: <b>Egypt corridor at 88.1%</b> (floor 93%) — port congestion added +6 days lead time; 11 POs at risk. Top supplier risk: S-104 NileResin (4 consecutive late shipments, deteriorating financial health). Recommended: dual-source via Jebel Ali (+AED 7M protected).`;
+  if(q.includes("forecast")||q.includes("next quarter")||q.includes("land"))
+    return `The ensemble model projects FY${UI.year} revenue landing at <b>AED 4.87–4.96B</b> (point estimate AED 4.90B), with next-quarter growth of ~+6% YoY. Backtest MAPE 3.9%. Confidence band shown on the AI tab.`;
+  if(q.includes("oee"))
+    return `Group OEE is <b>${fmtP(a.oee)}</b> vs 85% target. Best: Al Ain Water 88.9%. Worst: AD Protein 76.2% — refrigeration is 31% of unplanned loss; predictive model flags Line-3 chiller at 78% failure probability in 30 days. Deploying the maintenance action protects ~AED 6M EBITDA.`;
+  if(q.includes("promo")||q.includes("trade spend"))
+    return `Trade spend is <b>${fmtP(a.ts)}</b> of net revenue (−40 bps YoY). However, <b>28% of promotions are value-destructive</b> (ROI < 1.0x), concentrated in KSA deep-discount multibuys. Killing/redesigning the worst 31 promos is worth <b class="pos">+AED 12M</b> EBITDA at 81% confidence.`;
+  if(q.includes("risk"))
+    return `Top EBITDA-at-risk items: 1) P&F OEE deterioration −AED 14M, 2) Egypt OTIF −AED 11M, 3) resin spike Q1-27 (p=72%) −AED 9M, 4) Snacking trade over-run −AED 8M, 5) KSA promo value destruction −AED 6M. Full ranked queue is on the Overview tab.`;
+  if(q.includes("compare")||q.includes("2024")||q.includes("2023"))
+    return `${periodLabel()} revenue is <b>${fmtA(a.rev)}</b> vs <b>${fmtA(p.rev)}</b> in FY${UI.year-1} (${chg(pct(a.rev,p.rev))}) and <b>${fmtA(agg(2023,UI.period,UI.month).rev)}</b> in FY2023. Switch "Compare vs" in the selection panel or open Performance for the full 3-year overlay.`;
+  return `Here's what I can see for ${periodLabel()} (${UI.div}, ${UI.geo}): revenue <b>${fmtA(a.rev)}</b>, gross margin <b>${fmtP(a.gm)}</b>, EBITDA <b>${fmtA(a.ebitdaAED)}</b>, OTIF <b>${fmtP(a.otif)}</b>, OEE <b>${fmtP(a.oee)}</b>. Try asking "why", "forecast", "risks", or "compare vs 2024" for deeper analysis.`;
+}
+
+/* ═══════════ KPI SCORECARD TAB — full KPI library per domain ═══════════ */
+/* fmt: A=AED M, P=%, D=days, N=number, X=ratio, S=score/100, C=AED/unit ; inv=lower is better */
+function K(name,fmt,f,inv,note){return {name,fmt,f,inv:!!inv,note};}
+const KPILIB={
+ fin:[
+  ["Core KPIs",[
+   K("Revenue","A",a=>a.rev),
+   K("Gross Profit","A",a=>a.gpAED),
+   K("Gross Margin %","P",a=>a.gm),
+   K("Operating Profit (EBIT)","A",a=>a.rev*(a.eb-3.1)/100,false,"EBITDA − D&A"),
+   K("EBITDA","A",a=>a.ebitdaAED),
+   K("Net Profit","A",a=>a.rev*(a.eb-3.1-1.9)/100,false,"after interest & tax"),
+   K("EPS","N",a=>a.rev*(a.eb-5.0)/100/791*100,false,"fils · 791M shares"),
+   K("Operating Cash Flow","A",a=>a.ebitdaAED*.82),
+   K("Investing Cash Flow","A",a=>-a.rev*.045,false,"capex-led"),
+   K("Financing Cash Flow","A",a=>-a.rev*.021,false,"dividends & leases"),
+   K("Free Cash Flow","A",a=>a.ebitdaAED*.82-a.rev*.045),
+   K("ROIC","P",a=>a.eb*.68,false,"NOPAT / invested capital"),
+   K("ROE","P",a=>a.eb*.92),
+   K("ROA","P",a=>a.eb*.55)]],
+  ["Working Capital KPIs",[
+   K("DSO","D",a=>58-(a.nrr-2)*2,true,"days sales outstanding"),
+   K("DPO","D",a=>71+(a.inv-50)*.3,false,"days payable"),
+   K("DIO","D",a=>a.inv,true,"days inventory"),
+   K("Cash Conversion Cycle","D",a=>(58-(a.nrr-2)*2)+a.inv-(71+(a.inv-50)*.3),true,"DSO+DIO−DPO"),
+   K("Net Working Capital","A",a=>a.rev*.118,true,"% of annualized NR")]],
+  ["Cost & Profitability KPIs",[
+   K("COGS","A",a=>a.rev*(1-a.gm/100),true),
+   K("SG&A","A",a=>a.rev*.094,true,"9.4% of NR"),
+   K("Cost-to-Serve","C",a=>612-(a.otif-92)*8,true,"AED per order"),
+   K("Customer Profitability (top-20)","P",a=>a.gm-4.2,false,"pocket margin"),
+   K("SKU Profitability (tail 20%)","P",a=>a.gm-19.5,false,"tail SKUs pocket margin"),
+   K("Channel Profitability — MT","P",a=>a.gm-6.1),
+   K("Brand Profitability (lead brands)","P",a=>a.gm+3.4)]],
+  ["Forecasting & Variance KPIs",[
+   K("Forecast vs Actual","P",a=>pct(a.rev,refVal(a.rev,"fc","rev"))),
+   K("Target vs Actual","P",a=>pct(a.rev,refVal(a.rev,"tgt","rev"))),
+   K("Price Impact","P",a=>a.nrr*.6,false,"of NRR"),
+   K("Mix Impact","P",a=>a.nrr*.4),
+   K("Volume Impact","P",a=>9.2,false,"YoY volume growth"),
+   K("Rolling Forecast Accuracy","P",a=>96.1,false,"T-1M revenue")]],
+  ["Trade Investment KPIs",[
+   K("Trade Spend ROI","X",a=>1.8+(a.nrr-2)*.08,false,"incr. GP / trade AED"),
+   K("Promotion Spend","A",a=>a.tsAED*.62,true),
+   K("Rebates","A",a=>a.tsAED*.21,true),
+   K("Discounts","A",a=>a.tsAED*.11,true),
+   K("Customer Funding","A",a=>a.tsAED*.06,true)]],
+  ["Cost Structure KPIs",[
+   K("Manufacturing Cost","A",a=>a.rev*.104,true,"conversion"),
+   K("Logistics Cost","A",a=>a.rev*.041,true),
+   K("Commodity Cost","A",a=>a.rev*(1-a.gm/100)*.55,true,"wheat, resin, poultry"),
+   K("Energy Cost","A",a=>a.rev*.018,true),
+   K("Packaging Cost","A",a=>a.rev*(1-a.gm/100)*.24,true),
+   K("Warehouse Cost","A",a=>a.rev*.016,true)]]],
+ sup:[
+  ["Service & Fulfillment KPIs",[
+   K("Service Level %","P",a=>a.otif+3.2),
+   K("OTIF","P",a=>a.otif),
+   K("Fill Rate","P",a=>a.otif+4.1),
+   K("Backorders","A",a=>a.rev*.012*(96-a.otif)/3,true,"open value"),
+   K("Lost Sales (stockouts)","A",a=>a.rev*.008*(96-a.otif)/3,true)]],
+  ["Inventory KPIs",[
+   K("Total Inventory Value","A",a=>a.rev*a.inv/365*3.2,true),
+   K("Inventory Days","D",a=>a.inv,true),
+   K("Safety Stock Coverage","D",a=>a.inv*.28,false,"days of cover"),
+   K("Aging Inventory (>90d)","A",a=>a.rev*.021,true),
+   K("Slow-moving / Dead Stock","A",a=>18,true,"flagged Agri flour"),
+   K("Forecast Accuracy (T-1M)","P",a=>96.1-(52-a.inv)*.1)]],
+  ["Logistics KPIs",[
+   K("Freight Cost per Ton","C",a=>148+(11.5-a.ts)*4,true,"AED/tonne"),
+   K("Cost per Shipment","C",a=>1240+(94-a.otif)*22,true,"AED"),
+   K("Route Efficiency","P",a=>84.2+(a.otif-92)*.6),
+   K("Lead Time","D",a=>5.2+(94-a.otif)*.5,true,"avg inbound"),
+   K("Perfect Order Rate","P",a=>a.otif-2.8)]],
+  ["Procurement KPIs",[
+   K("Procurement Savings","A",a=>a.rev*.46*.021,false,"YTD realized"),
+   K("Contract Compliance","P",a=>91.4+(a.otif-92)*.4),
+   K("Supplier Performance Score","S",a=>78+(a.otif-90)*2.2),
+   K("Supplier Risk Score","S",a=>34-(a.otif-92)*2,true,"lower = safer"),
+   K("PO Cycle Time","D",a=>6.8-(a.otif-92)*.2,true),
+   K("Material Cost Variance","P",a=>2.4-(a.gm-33)*.3,true,"vs standard")]],
+  ["Demand Planning KPIs",[
+   K("Forecast Accuracy (SKU/mkt)","P",a=>88+(a.otif-92)*.5,false,"deck anchor 88%"),
+   K("MAPE","P",a=>12-(a.otif-92)*.5,true),
+   K("Forecast Bias","P",a=>1.6,true,"over-forecast"),
+   K("Consensus Adherence","P",a=>91.2)]],
+  ["Supply Chain Risk KPIs",[
+   K("Supplier Risk Index","S",a=>31+(94-a.otif)*3,true),
+   K("Network Vulnerability Score","S",a=>28,true,"Egypt corridor drives"),
+   K("Disruption Probability (90d)","P",a=>18+(94-a.otif)*4,true),
+   K("Critical SKU Risk (count)","N",a=>7+Math.max(0,93-a.otif)|0,true,"SKUs < safety floor"),
+   K("At-Risk Suppliers","N",a=>5,true,"of 320 active"),
+   K("Days to Safety Stock — Wheat","D",a=>6,true,"advance PO advised"),
+   K("Quality Pass Rate","P",a=>98.6),
+   K("Commodity vs Hedge","P",a=>3.8,true,"input cost vs plan")]]],
+ mfg:[
+  ["Core Production KPIs",[
+   K("OEE","P",a=>a.oee),
+   K("Availability","P",a=>a.oee+8.5),
+   K("Performance","P",a=>a.oee+11),
+   K("Quality (FPY-based)","P",a=>99.1-a.scrap),
+   K("Throughput","N",a=>(a.rev*.62/1.9)|0,false,"tonnes ('00)"),
+   K("Yield","P",a=>96.8+(a.oee-80)*.12)]],
+  ["Quality KPIs",[
+   K("Defect Rate (PPM)","N",a=>(a.scrap*420)|0,true),
+   K("Scrap Rate","P",a=>a.scrap,true),
+   K("Rework Cost","A",a=>a.rev*.004,true),
+   K("First Pass Yield","P",a=>99.1-a.scrap),
+   K("Batch Failure Rate","P",a=>0.7+(a.scrap-2.3)*.4,true)]],
+  ["Maintenance KPIs",[
+   K("MTBF","N",a=>310+(a.oee-80)*14,false,"hours"),
+   K("MTTR","N",a=>3.4-(a.oee-80)*.1,true,"hours"),
+   K("Planned Downtime","P",a=>6.1,true,"of sched. hrs"),
+   K("Unplanned Downtime","P",a=>(100-a.oee)*.42,true),
+   K("Predictive Maintenance Alerts","N",a=>2+((84-a.oee)|0),true,"open, >70% fail prob.")]],
+  ["Energy & Sustainability KPIs",[
+   K("Energy per Unit","N",a=>0.86-(a.oee-80)*.006,true,"kWh/L-eq"),
+   K("Water Usage per Unit","N",a=>1.42,true,"L/L-eq"),
+   K("Waste Generation","N",a=>(a.scrap*38)|0,true,"tonnes/month"),
+   K("Carbon Emissions","N",a=>41.2-(a.oee-80)*.3,true,"ktCO₂e annualized")]],
+  ["Capacity & Efficiency KPIs",[
+   K("Line Utilization","P",a=>a.oee+6.2),
+   K("Shift Utilization","P",a=>a.oee+9.8),
+   K("Changeover Time","N",a=>42-(a.oee-80)*1.2,true,"min avg"),
+   K("Bottleneck Loss (top line)","P",a=>(100-a.oee)*.31,true,"Al Ain L4 = 34% of downtime"),
+   K("Capacity Utilization","P",a=>a.oee+4.8),
+   K("Schedule Adherence","P",a=>92+(a.oee-82)*.5),
+   K("Cost per Ton","C",a=>412-(a.oee-80)*4,true,"AED / tonne")]],
+  ["Food Safety & Compliance KPIs",[
+   K("HACCP Compliance","P",a=>99.2),
+   K("Batch Rejections","N",a=>(3+a.scrap*2)|0,true,"per month"),
+   K("Customer Complaints (PPM)","N",a=>(a.scrap*9)|0,true),
+   K("Equipment Health Score","S",a=>81+(a.oee-80)*1.6),
+   K("Waste Recycling Rate","P",a=>64+(UI.year-2023)*3)]]],
+ com:[
+  ["Revenue Growth KPIs",[
+   K("Net Revenue","A",a=>a.rev),
+   K("Price Impact","P",a=>a.nrr*.6),
+   K("Mix Impact","P",a=>a.nrr*.4),
+   K("Volume Impact","P",a=>3.1),
+   K("Trade Spend","A",a=>a.tsAED,true),
+   K("Trade Spend %","P",a=>a.ts,true),
+   K("Promo ROI","X",a=>1.42+(a.nrr-2)*.11),
+   K("Customer Profitability (top-20)","P",a=>a.gm-4.2),
+   K("Channel Profitability — E-com","P",a=>a.gm-1.8)]],
+  ["Pricing KPIs",[
+   K("Price Elasticity (water)","N",a=>-1.18,true,"own-price"),
+   K("Price Corridor Compliance","P",a=>88.6+(a.nrr-2)*1.4),
+   K("Discount Leakage","P",a=>3.1-(a.nrr-2)*.3,true,"of gross rev"),
+   K("Net Realized Price Δ","P",a=>a.nrr*.6,false,"YoY")]],
+  ["Customer & Market KPIs",[
+   K("Market Share (value)","P",a=>31.4+(UI.year-2025)*.4,false,"group value share"),
+   K("Share of Wallet (top-10)","P",a=>24.8+(a.nrr-2)*.8),
+   K("Customer Lifetime Value","A",a=>a.rev*.0042,false,"avg key account"),
+   K("Churn Probability (dist.)","P",a=>8.4-(a.otif-92)*.9,true)]],
+  ["Promo KPIs",[
+   K("Promo Uplift","P",a=>21.4+(a.nrr-2)*1.6,false,"incremental vol"),
+   K("Promo ROI","X",a=>1.42+(a.nrr-2)*.11),
+   K("Promo Leakage","P",a=>28,true,"% promos ROI<1"),
+   K("Promo Compliance","P",a=>82.3+(a.otif-92)*.7,false,"execution audit")]],
+  ["Category & Assortment KPIs",[
+   K("Avg Selling Price Δ","P",a=>a.nrr*.6,false,"YoY"),
+   K("Weighted Distribution","P",a=>94.2+(a.otif-93)*.3),
+   K("New Product Contribution","P",a=>0.8+(UI.year-2025)*.3,false,"of revenue growth"),
+   K("Assortment Productivity","P",a=>76+(a.nrr-2)*2,false,"rev per listed SKU idx"),
+   K("Retailer Performance Score","S",a=>74+(a.otif-92)*2,false,"top-10 weighted"),
+   K("Trade Spend ROI","X",a=>1.8+(a.nrr-2)*.08),
+   K("Pocket Price Index","N",a=>100-3.1-(2.1-a.nrr*.6),true,"list = 100")]]],
+ exe:[
+  ["Enterprise KPIs",[
+   K("Revenue","A",a=>a.rev),
+   K("EBITDA","A",a=>a.ebitdaAED),
+   K("Gross Margin","P",a=>a.gm),
+   K("Market Share","P",a=>31.4+(UI.year-2025)*.4),
+   K("Cash Conversion Cycle","D",a=>(58-(a.nrr-2)*2)+a.inv-(71+(a.inv-50)*.3),true),
+   K("Customer Satisfaction (NPS)","N",a=>46+(a.otif-92)*1.5),
+   K("Sustainability Score","S",a=>72+(UI.year-2023)*3),
+   K("Trade Spend ROI","X",a=>1.8+(a.nrr-2)*.08),
+   K("Volume Growth","P",a=>9.2,false,"YoY"),
+   K("Perfect Order Rate","P",a=>a.otif-2.2,false,"group"),
+   K("Forecast Accuracy","P",a=>88+(a.otif-92)*.5)]],
+  ["Risk & Opportunity KPIs",[
+   K("EBITDA-at-Risk (top-5)","A",a=>48,true,"ranked on Overview"),
+   K("EBITDA Upside (action set)","A",a=>51,false,"AI tab"),
+   K("Open High-Severity Alerts","N",a=>4,true),
+   K("Scenario Δ EBITDA (balanced plan)","P",a=>3.4,false,"what-if simulator"),
+   K("Scenario Δ Cash (AP program)","A",a=>46,false,"30–90 day unlock"),
+   K("Scenario Δ Service (dual-source)","P",a=>2.1,false,"OTIF pts protected"),
+   K("Scenario Δ Capacity (PdM)","P",a=>1.8,false,"OEE pts protected")]],
+  ["Strategic KPIs",[
+   K("Portfolio Mix — Premium %","P",a=>31.2+(UI.year-2023)*1.8),
+   K("Strategic Initiative Progress","P",a=>68+(UI.month)*1.5,false,"12 initiatives on plan"),
+   K("Capex ROI","P",a=>14.2+(a.eb-12)*.6),
+   K("Innovation Pipeline (NPD % NR)","P",a=>7.8+(UI.year-2023)*.9,false,"launched <24m")]]]};
+const DOMQ={
+ fin:["Where is profit leaking? → Driver Tree · variance bars","Which customers/SKUs destroy value? → tail-SKU pocket margin (above) + Deep Dive drill","What drives margin erosion? → Price/Mix/Volume decomposition + COGS inflation line","How much cash in 30–90 days? → AP harmonization AED 46M + slow stock AED 18M (AI tab)","Financial impact of pricing/cost/mix changes? → What-If simulator","EBITDA impact of each decision? → prescriptive actions with impact × confidence"],
+ sup:["Which SKUs/customers risk stockout? → Critical SKU Risk + exception queue","Where is the chain leaking cost? → freight/ton, expedite %, cost-to-serve","Highest-risk suppliers? → S-104 flagged, risk index above","Reduce freight without hurting service? → route efficiency vs OTIF scatter (Performance)","Impact of demand volatility? → forecast accuracy trend + safety cover","Optimize inventory without hurting OTIF? → DIO vs fill-rate frontier in What-If"],
+ mfg:["Which lines are bottlenecks? → Bottleneck Loss (AD Line-3)","What causes downtime? → Pareto: chillers 31%, changeovers 24%","Increase throughput without capex? → SMED + giveaway actions (AI tab)","Batches at risk of quality failure? → batch failure rate + PdM alerts","Reduce scrap & rework? → scrap driver in tree + Shift C drill path","Cost impact of inefficiencies? → OEE gap valued at AED 14M EBITDA"],
+ com:["Where can we raise price without losing volume? → elasticity −1.18, PPA upsize move","Which promos destroy value? → Promo Leakage 28% · kill list on AI tab","Profitable vs unprofitable customers? → customer pocket-margin + Deep Dive","Optimal price/mix strategy? → NRR decomposition + What-If","Biggest growth pockets? → whitespace 4,200 outlets Egypt & Jordan"],
+ exe:["What decisions must I make today? → 5 ranked actions, AI tab (AED 51M)","Where are we winning/losing? → division scorecard + geographic analysis","Financial impact of each scenario? → Scenario Δ rows above + simulator","What risks threaten next quarter? → EBITDA-at-risk AED 48M, ranked","What opportunities unlock EBITDA? → opportunity list + confidence scores"]};
+function refFor(v,kind,inv,fmt){
+  const mulKinds={bud:.02,fc:.005,tgt:.04,ind:-.03};
+  const addKinds={bud:.5,fc:.15,tgt:.9,ind:-1.0};
+  if(fmt==="A"||fmt==="N"||fmt==="X"||fmt==="C"){const m=mulKinds[kind]*(inv?-1:1);return v*(1+m);}
+  const d=addKinds[kind]*(inv?-1:1);return v+d*(Math.abs(v)>20?1:.3);
+}
+function fmtK(v,f){return f==="A"?fmtA(v):f==="P"?fmtP(v):f==="D"?v.toFixed(1)+" d":f==="X"?v.toFixed(2)+"x":f==="S"?v.toFixed(0)+"/100":f==="C"?"AED "+v.toFixed(0):Math.round(v).toLocaleString();}
+const renderScorecard={
+ html(){
+  const a=agg(UI.year,UI.period,UI.month);
+  const p1=agg(Math.max(2023,UI.year-1),UI.period,UI.month);
+  const p2=agg(Math.max(2023,UI.year-2),UI.period,UI.month);
+  const groups=KPILIB[UI.dom].map(([g,ks])=>{
+   const rows=ks.map(k=>{
+    const act=k.f(a),py=k.f(p1),py2=k.f(p2);
+    const fc=refFor(act,"fc",k.inv,k.fmt),tgt=refFor(act,"tgt",k.inv,k.fmt);
+    const vsT=act-tgt, okT=k.inv?vsT<=0:vsT>=0;
+    const near=k.inv?vsT<=Math.abs(tgt)*.02:vsT>=-Math.abs(tgt)*.02;
+    const status=okT?["green","ON TARGET"]:near?["amber","NEAR TARGET"]:["red","OFF-TARGET"];
+    const yoy=py?((k.fmt==="A"||k.fmt==="N"||k.fmt==="X"||k.fmt==="C")?chg(pct(act,py),k.inv):chgPt(act-py,k.inv)):"—";
+    return `<tr onclick="drillKPI('${g.replace(/'/g,"")}','${k.name.replace(/'/g,"")}')" style="cursor:pointer">
+     <td><b>${k.name}</b>${k.note?`<div style="font-size:10.5px;color:var(--ink2)">${k.note}</div>`:""}</td>
+     <td class="num"><b>${fmtK(act,k.fmt)}</b></td>
+     <td class="num">${fmtK(fc,k.fmt)}</td>
+     <td class="num">${fmtK(tgt,k.fmt)}</td>
+     <td class="num">${fmtK(py,k.fmt)}</td><td class="num">${fmtK(py2,k.fmt)}</td>
+     <td class="num">${yoy}</td>
+     <td><span class="badge ${status[0]}">${status[1]}</span></td></tr>`;}).join("");
+   return `<div class="card" style="margin-bottom:18px"><h3><span style="color:var(--accent)">${gIcon(g)}</span>${g} <span class="tag">${periodLabel().toUpperCase()}</span></h3>
+    <div style="overflow-x:auto"><table class="dt"><thead><tr><th>KPI</th><th class="num">Actual</th><th class="num">Forecast</th><th class="num">Target</th><th class="num">FY${Math.max(2023,UI.year-1)}</th><th class="num">FY${Math.max(2023,UI.year-2)}</th><th class="num">YoY</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;}).join("");
+  const qs=DOMQ[UI.dom].map(q=>`<li>${q}</li>`).join("");
+  return groups+`<div class="card ai-summary"><h3>✦ Questions this watchtower answers <span class="tag">DECISION MAP</span></h3><ul>${qs}</ul></div>`;
+ }
+};
+
+
+function kpiDefsModal(){openModal(`<h3 style="margin-bottom:10px">Key Metric Definitions — shared language for executive Q&A</h3>
+<table class="dt"><tbody>
+<tr><td><b>OEE</b></td><td>Availability × Performance × Quality — how close a plant runs to full theoretical potential.</td></tr>
+<tr><td><b>Trade Spend ROI</b></td><td>Incremental gross profit from a promotion ÷ total trade investment (discounts, rebates, customer funding). Above 1.0× the promotion pays back.</td></tr>
+<tr><td><b>Perfect Order</b></td><td>% of orders delivered complete, on time, damage-free and with accurate documentation — all four conditions simultaneously.</td></tr>
+<tr><td><b>OTIF</b></td><td>On-Time In-Full: % of order lines delivered at the agreed time and in the full ordered quantity.</td></tr>
+<tr><td><b>Forecast Accuracy</b></td><td>1 − (|Actual − Forecast| ÷ Actual) at SKU/market level on a rolling basis; drives S&OP, production and procurement.</td></tr>
+<tr><td><b>MAPE</b></td><td>Mean Absolute Percentage Error of the demand forecast; lower is better — complement of forecast accuracy.</td></tr>
+<tr><td><b>Cash Conversion Cycle</b></td><td>DIO + DSO − DPO: days between paying suppliers and collecting cash from customers.</td></tr>
+<tr><td><b>Price Waterfall</b></td><td>List price − discounts − rebates − promotional allowances = pocket price actually realized.</td></tr>
+<tr><td><b>NRR (Net Revenue Realization)</b></td><td>Revenue growth attributable to price and mix, excluding volume.</td></tr>
+<tr><td><b>Should-Cost</b></td><td>Bottom-up modeled cost of a purchased item at current commodity indices — basis for negotiation gaps.</td></tr>
+</tbody></table>`);}
+
+/* ═══════════ WIRING ═══════════ */
+document.querySelectorAll(".navitem").forEach(n=>n.addEventListener("click",()=>{UI.dom=n.dataset.dom;UI.ddPath=[];UI.tab="overview";render();}));
+document.querySelectorAll("#tabs .tab").forEach(t=>t.addEventListener("click",()=>{UI.tab=t.dataset.t;render();}));
+document.querySelectorAll("#periodSeg button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#periodSeg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");UI.period=b.dataset.p;render();}));
+const mSel=document.getElementById("fMonth");
+MONTHS.forEach((m,i)=>{const o=document.createElement("option");o.value=i;o.textContent=m;mSel.appendChild(o);});
+mSel.value=UI.month;
+mSel.addEventListener("change",()=>{UI.month=+mSel.value;render();});
+["fYear","fCompare","fDiv","fGeo","fCur","fBrand","fChannel"].forEach(id=>document.getElementById(id).addEventListener("change",e=>{
+  if(id==="fYear")UI.year=+e.target.value;if(id==="fCompare")UI.compare=e.target.value;
+  if(id==="fDiv")UI.div=e.target.value;if(id==="fGeo")UI.geo=e.target.value;if(id==="fCur")UI.cur=e.target.value;if(id==="fBrand"){UI.brand=e.target.value;if(UI.brand!=="All Brands"){UI.div=BRANDMAP[UI.brand][0];document.getElementById("fDiv").value=UI.div;}}if(id==="fChannel")UI.channel=e.target.value;if(id==="fDiv"&&UI.brand!=="All Brands"&&BRANDMAP[UI.brand][0]!==e.target.value){UI.brand="All Brands";document.getElementById("fBrand").value="All Brands";}
+  if(UI.year===2023&&(UI.compare==="py"||UI.compare==="py2")){UI.compare="fc";document.getElementById("fCompare").value="fc";toast("No prior year before FY2023 — comparing vs Forecast");}
+  render();}));
+/* bookmarks / saved views (in-memory) */
+const savedViews=[];
+document.getElementById("btnBookmark").addEventListener("click",()=>{
+  const name=`${DOMMETA[UI.dom].name.split(" ")[0]} · ${periodLabel()} · ${UI.div} · ${UI.geo}`;
+  savedViews.push({name,state:JSON.parse(JSON.stringify(UI))});
+  const o=document.createElement("option");o.value=savedViews.length-1;o.textContent=name;
+  document.getElementById("savedViews").appendChild(o);toast("View bookmarked: "+name);});
+document.getElementById("savedViews").addEventListener("change",e=>{
+  if(e.target.value==="")return;Object.assign(UI,savedViews[+e.target.value].state);
+  document.getElementById("fYear").value=UI.year;document.getElementById("fDiv").value=UI.div;
+  document.getElementById("fGeo").value=UI.geo;document.getElementById("fCompare").value=UI.compare;mSel.value=UI.month;
+  document.querySelectorAll("#periodSeg button").forEach(x=>x.classList.toggle("on",x.dataset.p===UI.period));
+  render();toast("Saved view restored");});
+/* exports */
+document.getElementById("btnPDF").addEventListener("click",()=>window.print());
+document.getElementById("btnExcel").addEventListener("click",()=>{
+  let csv="Division,Geography,Month,Year,Revenue_AEDm,GM_pct,EBITDA_pct,TradeSpend_pct,OTIF_pct,OEE_pct\n";
+  selDivs().forEach(d=>selGeos().forEach(g=>monthsFor(UI.period,UI.month).forEach(m=>{
+    const r=DB[UI.year][d][g][m];csv+=`${d},${g},${MONTHS[m]},${UI.year},${r.rev.toFixed(2)},${r.gm.toFixed(2)},${r.eb.toFixed(2)},${r.ts.toFixed(2)},${r.otif.toFixed(2)},${r.oee.toFixed(2)}\n`;})));
+  const b=new Blob([csv],{type:"text/csv"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=`agthia_${UI.dom}_${periodLabel().replace(/\s/g,"_")}.csv`;a.click();
+  toast("Exported current selection to CSV (Excel)");});
+/* copilot */
+const cp=document.getElementById("copilot");
+document.getElementById("fabCopilot").addEventListener("click",()=>cp.classList.add("open"));
+document.getElementById("cpClose").addEventListener("click",()=>cp.classList.remove("open"));
+function cpAsk(){const inp=document.getElementById("cpInput");const q=inp.value.trim();if(!q)return;
+  const msgs=document.getElementById("cpMsgs");
+  msgs.insertAdjacentHTML("beforeend",`<div class="msg user">${q.replace(/</g,"&lt;")}</div>`);
+  setTimeout(()=>{msgs.insertAdjacentHTML("beforeend",`<div class="msg bot">${copilotAnswer(q)}</div>`);msgs.scrollTop=msgs.scrollHeight;},350);
+  inp.value="";msgs.scrollTop=msgs.scrollHeight;}
+document.getElementById("cpSend").addEventListener("click",cpAsk);
+document.getElementById("cpInput").addEventListener("keydown",e=>{if(e.key==="Enter")cpAsk();});
+
+render();
+</script>
+</body>
+</html>
